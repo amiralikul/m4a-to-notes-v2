@@ -6,6 +6,7 @@ import {
 	transcriptionChunksService,
 	transcriptionAiService,
 	assemblyAiService,
+	storageService,
 } from "@/services";
 import { TranscriptionStatus } from "@/services/transcriptions";
 import { getErrorMessage } from "@/lib/errors";
@@ -165,7 +166,7 @@ export const processTranscription = inngest.createFunction(
 					try {
 						const chunkText =
 							await transcriptionAiService.transcribeAudioFromUrl(
-								chunk.blobUrl,
+								await storageService.readUrl(chunk.blobUrl),
 							);
 
 						if (!chunkText.trim()) {
@@ -267,7 +268,7 @@ export const processTranscription = inngest.createFunction(
 					transcriptionId,
 					PROGRESS.PROCESSING_START,
 				);
-				return assemblyAiService.submit(t.audioKey);
+				return assemblyAiService.submit(await storageService.readUrl(t.audioKey));
 			});
 
 			let done = false;
@@ -337,7 +338,7 @@ export const processTranscription = inngest.createFunction(
 				);
 
 				const text = await transcriptionAiService.transcribeAudioFromUrl(
-					t.audioKey,
+					await storageService.readUrl(t.audioKey),
 				);
 
 				if (!text.trim()) {

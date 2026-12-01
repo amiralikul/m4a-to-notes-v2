@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock services before importing the function
 vi.mock("@/services", () => ({
+	storageService: { readUrl: vi.fn(async (reference: string) => reference) },
 	transcriptionsService: {
 		findById: vi.fn(),
 		markStarted: vi.fn(),
@@ -40,6 +41,7 @@ import {
 	transcriptionChunksService,
 	transcriptionAiService,
 	assemblyAiService,
+	storageService,
 } from "@/services";
 import { INNGEST_EVENTS } from "@/inngest/events";
 
@@ -93,11 +95,13 @@ describe("process-transcription Inngest function", () => {
 		).provider = "groq";
 	});
 
-	it("processes a pending transcription through completion", async () => {
+	it("signs a private audio reference before transcribing it", async () => {
+		const reference = "s3://audio-test/uploads/owner/audio.m4a";
+		const signed = "https://audio-test.objects.example.com/uploads/owner/audio.m4a?X-Amz-Signature=test";
 		const mockTranscription = {
 			id: "tx-1",
 			status: "pending",
-			audioKey: "https://blob.vercel/audio.m4a",
+			audioKey: reference,
 			filename: "test.m4a",
 			source: "web",
 			userMetadata: { userId: "user_1" },
@@ -106,6 +110,7 @@ describe("process-transcription Inngest function", () => {
 		vi.mocked(transcriptionsService.findById).mockResolvedValue(
 			mockTranscription as unknown as Awaited<ReturnType<typeof transcriptionsService.findById>>,
 		);
+		vi.mocked(storageService.readUrl).mockResolvedValueOnce(signed);
 		vi.mocked(transcriptionAiService.transcribeAudioFromUrl).mockResolvedValue(
 			"This is the transcribed text from the audio file.",
 		);
@@ -122,9 +127,8 @@ describe("process-transcription Inngest function", () => {
 		});
 
 		expect(transcriptionsService.markStarted).toHaveBeenCalledWith("tx-1", 5);
-		expect(transcriptionAiService.transcribeAudioFromUrl).toHaveBeenCalledWith(
-			"https://blob.vercel/audio.m4a",
-		);
+		expect(storageService.readUrl).toHaveBeenCalledWith(reference);
+		expect(transcriptionAiService.transcribeAudioFromUrl).toHaveBeenCalledWith(signed);
 		expect(transcriptionsService.markCompleted).toHaveBeenCalledWith(
 			"tx-1",
 			expect.any(String),

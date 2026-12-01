@@ -34,3 +34,21 @@ export const AUDIO_LIMITS = {
 		".webm",
 	] as readonly string[],
 } as const;
+
+const AUDIO_MIME_BY_EXTENSION: Record<string, string> = {
+	flac: "audio/flac",
+	mp3: "audio/mpeg",
+	mp4: "audio/mp4",
+	mpeg: "audio/mpeg",
+	mpga: "audio/mpeg",
+	m4a: "audio/mp4",
+	ogg: "audio/ogg",
+	wav: "audio/wav",
+	webm: "audio/webm",
+};
+
+export function audioUploadContentType(filename: string, reported: string) {
+	if (AUDIO_LIMITS.VALID_MIME_TYPES.includes(reported)) return reported;
+	const extension = filename.split(".").pop()?.toLowerCase() ?? "";
+	return AUDIO_MIME_BY_EXTENSION[extension] ?? reported;
+}

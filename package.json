@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "dev2": "next dev --turbopack --port 3434",
-    "build": "npm run db:migrate && next build",
+    "build": "next build",
     "start": "next start",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
@@ -13,6 +13,7 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:deploy": "npm run db:migrate",
     "db:migrate:dev": "node --env-file=.env.development node_modules/.bin/drizzle-kit migrate",
     "db:migrate:prod": "node --env-file=.env.production.local node_modules/.bin/drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
@@ -27,6 +28,9 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.46",
+    "@aws-sdk/client-s3": "^3.1183.0",
+    "@aws-sdk/s3-presigned-post": "^3.1183.0",
+    "@aws-sdk/s3-request-presigner": "^3.1183.0",
     "@hookform/resolvers": "^5.2.2",
     "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
     "@libsql/client": "^0.17.0",
