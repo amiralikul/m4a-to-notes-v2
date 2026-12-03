@@ -38,6 +38,8 @@ Copy the active production values from the current deployment, including the fol
 
 Retain the existing auth secret and production callback URLs. If testing auth on a generated Railway domain, use an authorized test origin and callback configuration instead of replacing the production callback.
 
+To generate summaries with Nebius Token Factory, add `NEBIUS_API_KEY` to the web service's Variables tab and set `SUMMARY_PROVIDER=nebius` after deploying a build that supports it. Nebius uses `openai/gpt-oss-120b`. `SUMMARY_MODEL` configures the OpenAI text client used for translations and OpenAI summaries. [Nebius Token Factory quickstart](https://docs.tokenfactory.nebius.com/quickstart)
+
 ### Audio chunker runtime
 
 - Set the five `S3_*` variables in both services from the bucket credentials or Railway bucket references. Use the S3 API bucket name, including its suffix.

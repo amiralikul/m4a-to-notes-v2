@@ -15,27 +15,31 @@ import {
 	parseSummaryResult,
 } from "./schemas/summary.schema";
 
-export type TextAiProvider = "openai";
-
-export interface TextAiServiceConfig {
-	provider: TextAiProvider;
-	model?: string;
-	openaiKey: string;
-}
-
 const PROVIDER_CONFIG = {
 	openai: {
 		baseURL: undefined,
 		model: "gpt-5-mini",
 	},
+	nebius: {
+		baseURL: "https://api.tokenfactory.nebius.com/v1",
+		model: "openai/gpt-oss-120b",
+	},
 } as const;
 
-const VALID_PROVIDERS: TextAiProvider[] = ["openai"];
+export type TextAiProvider = keyof typeof PROVIDER_CONFIG;
+
+export interface TextAiServiceConfig {
+	provider: TextAiProvider;
+	model?: string;
+	apiKey: string;
+}
+
+const VALID_PROVIDERS = Object.keys(PROVIDER_CONFIG);
 const MAX_TEXT_CHARS = 500_000;
 
 export function parseTextAiProvider(value: string | undefined): TextAiProvider {
 	if (!value) return "openai";
-	if (VALID_PROVIDERS.includes(value as TextAiProvider)) {
+	if (VALID_PROVIDERS.includes(value)) {
 		return value as TextAiProvider;
 	}
 	throw new Error(
@@ -122,14 +126,14 @@ Keep content concise and factual.`;
 export class TextAiService {
 	private client: ReturnType<typeof createOpenAiClient> | null = null;
 	private readonly logger: Logger;
-	private readonly openaiKey: string;
+	private readonly apiKey: string;
 	readonly provider: TextAiProvider;
 	readonly model: string;
 
 	constructor(config: TextAiServiceConfig, logger: Logger) {
 		this.provider = config.provider;
 		this.model = config.model || PROVIDER_CONFIG[config.provider].model;
-		this.openaiKey = config.openaiKey;
+		this.apiKey = config.apiKey;
 		this.logger = logger;
 	}
 
@@ -340,7 +344,7 @@ export class TextAiService {
 	}
 
 	private getClient(): ReturnType<typeof createOpenAiClient> {
-		if (!this.openaiKey) {
+		if (!this.apiKey) {
 			throw new SummaryError(
 				`Missing API key for summary provider "${this.provider}"`,
 			);
@@ -348,7 +352,7 @@ export class TextAiService {
 
 		if (!this.client) {
 			this.client = createOpenAiClient({
-				apiKey: this.openaiKey,
+				apiKey: this.apiKey,
 				baseURL: PROVIDER_CONFIG[this.provider].baseURL,
 			});
 		}

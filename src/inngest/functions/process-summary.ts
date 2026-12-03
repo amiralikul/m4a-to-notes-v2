@@ -2,7 +2,7 @@ import { NonRetriableError } from "inngest";
 import { INNGEST_EVENTS } from "../events";
 import { inngest } from "../client";
 import {
-	textAiService,
+	summaryAiService,
 	transcriptionsService,
 } from "@/services";
 import {
@@ -34,8 +34,8 @@ export const processSummary = inngest.createFunction(
 					transcriptionId,
 					"MAX_RETRIES_EXCEEDED",
 					getErrorMessage(error),
-					textAiService.provider,
-					textAiService.model,
+					summaryAiService.provider,
+					summaryAiService.model,
 				);
 			} catch (dbError) {
 				logger.error("Failed to mark summary as failed in DLQ handler", {
@@ -81,8 +81,8 @@ export const processSummary = inngest.createFunction(
 
 				await transcriptionsService.markSummaryStarted(
 					transcriptionId,
-					textAiService.provider,
-					textAiService.model,
+					summaryAiService.provider,
+					summaryAiService.model,
 				);
 
 				return {
@@ -105,7 +105,7 @@ export const processSummary = inngest.createFunction(
 			: null;
 
 		const summary = await step.run("generate-summary", async () => {
-			return textAiService.generateSummary(
+			return summaryAiService.generateSummary(
 				transcriptionResult.transcription.transcriptText as string,
 				contentType,
 			);
@@ -115,8 +115,8 @@ export const processSummary = inngest.createFunction(
 			await transcriptionsService.markSummaryCompleted(
 				transcriptionId,
 				summary,
-				textAiService.provider,
-				textAiService.model,
+				summaryAiService.provider,
+				summaryAiService.model,
 			);
 
 			// Save auto-detected content type only if not already set by user and valid

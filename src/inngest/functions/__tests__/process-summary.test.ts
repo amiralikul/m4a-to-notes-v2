@@ -8,7 +8,7 @@ vi.mock("@/services", () => ({
 		markSummaryFailed: vi.fn(),
 		update: vi.fn(),
 	},
-	textAiService: {
+	summaryAiService: {
 		provider: "openai",
 		model: "gpt-5-mini",
 		generateSummary: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock("@/lib/logger", () => ({
 	},
 }));
 
-import { textAiService, transcriptionsService } from "@/services";
+import { summaryAiService, transcriptionsService } from "@/services";
 
 async function runProcessSummary(transcriptionId: string) {
 	const { processSummary } = await import("../process-summary");
@@ -76,7 +76,7 @@ describe("process-summary Inngest function", () => {
 		vi.mocked(transcriptionsService.markSummaryStarted).mockResolvedValue(
 			{} as never,
 		);
-		vi.mocked(textAiService.generateSummary).mockResolvedValue(mockFlexibleSummary);
+		vi.mocked(summaryAiService.generateSummary).mockResolvedValue(mockFlexibleSummary);
 		vi.mocked(transcriptionsService.markSummaryCompleted).mockResolvedValue(
 			{} as never,
 		);
@@ -95,7 +95,7 @@ describe("process-summary Inngest function", () => {
 			"openai",
 			"gpt-5-mini",
 		);
-		expect(textAiService.generateSummary).toHaveBeenCalledWith(
+		expect(summaryAiService.generateSummary).toHaveBeenCalledWith(
 			"Meeting transcript text",
 			null,
 		);
@@ -116,7 +116,7 @@ describe("process-summary Inngest function", () => {
 		vi.mocked(transcriptionsService.markSummaryStarted).mockResolvedValue(
 			{} as never,
 		);
-		vi.mocked(textAiService.generateSummary).mockResolvedValue({
+		vi.mocked(summaryAiService.generateSummary).mockResolvedValue({
 			...mockFlexibleSummary,
 			contentType: "lecture",
 		});
@@ -126,7 +126,7 @@ describe("process-summary Inngest function", () => {
 
 		await runProcessSummary("tx-4");
 
-		expect(textAiService.generateSummary).toHaveBeenCalledWith(
+		expect(summaryAiService.generateSummary).toHaveBeenCalledWith(
 			"Lecture transcript text",
 			"lecture",
 		);
@@ -149,7 +149,7 @@ describe("process-summary Inngest function", () => {
 			transcriptionId: "tx-2",
 		});
 		expect(transcriptionsService.markSummaryStarted).not.toHaveBeenCalled();
-		expect(textAiService.generateSummary).not.toHaveBeenCalled();
+		expect(summaryAiService.generateSummary).not.toHaveBeenCalled();
 	});
 
 	it("throws when transcription is not ready for summary", async () => {

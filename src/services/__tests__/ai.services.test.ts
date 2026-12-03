@@ -48,7 +48,7 @@ function makeTextConfig(
 ): TextAiServiceConfig {
 	return {
 		provider: "openai",
-		openaiKey: "sk-test_key",
+		apiKey: "sk-test_key",
 		...overrides,
 	};
 }
@@ -210,7 +210,25 @@ describe("TextAiService", () => {
 		vi.clearAllMocks();
 	});
 
-	it("returns validated structured summary with flexible format", async () => {
+	it.each([
+		{
+			provider: "openai",
+			apiKey: "sk-test_key",
+			baseURL: undefined,
+			model: "gpt-5-mini",
+		},
+		{
+			provider: "nebius",
+			apiKey: "nebius-test-key",
+			baseURL: "https://api.tokenfactory.nebius.com/v1",
+			model: "openai/gpt-oss-120b",
+		},
+	] as const)("returns a validated structured summary via $provider", async ({
+		provider,
+		apiKey,
+		baseURL,
+		model,
+	}) => {
 		mockSummaryCreate.mockResolvedValueOnce({
 			choices: [
 				{
@@ -229,21 +247,29 @@ describe("TextAiService", () => {
 			],
 		});
 
-		const service = new TextAiService(makeTextConfig(), logger);
+		const service = new TextAiService(
+			makeTextConfig({ provider: parseTextAiProvider(provider), apiKey }),
+			logger,
+		);
 		const result = await service.generateSummary("Transcript content");
 
 		expect(result.summary).toContain("Sprint planning");
 		expect(result.contentType).toBe("meeting");
 		expect(result.sections).toHaveLength(3);
-		expect(mockConstructor).toHaveBeenCalledTimes(1);
-		expect(mockSummaryCreate).toHaveBeenCalled();
+		expect(mockConstructor).toHaveBeenCalledExactlyOnceWith({
+			apiKey,
+			baseURL,
+		});
+		expect(mockSummaryCreate).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				model,
+				response_format: expect.objectContaining({ type: "json_schema" }),
+			}),
+		);
 	});
 
 	it("fails when OpenAI key is missing for summary generation", async () => {
-		const service = new TextAiService(
-			makeTextConfig({ openaiKey: "" }),
-			logger,
-		);
+		const service = new TextAiService(makeTextConfig({ apiKey: "" }), logger);
 
 		await expect(service.generateSummary("Transcript content")).rejects.toThrow(
 			'Missing API key for summary provider "openai"',
