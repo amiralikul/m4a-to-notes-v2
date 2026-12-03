@@ -8,11 +8,13 @@ import {
 } from "@/lib/trial-identity";
 import {
 	actorsService,
+	storageService,
 	transcriptionChunksService,
 	transcriptionsService,
 	trialUsageService,
 	workflowService,
 } from "@/services";
+import { uploadOwner } from "@/services/storage";
 import { logger } from "@/lib/logger";
 
 const transcriptionChunkInputSchema = z.object({
@@ -25,7 +27,8 @@ const transcriptionChunkInputSchema = z.object({
 const startTranscriptionBodySchema = z
 	.object({
 		blobUrl: z.url().optional(),
-		chunks: z.array(transcriptionChunkInputSchema).min(1).optional(),
+		chunks: z.array(transcriptionChunkInputSchema).min(1).max(992).optional(),
+		chunkProof: z.string().length(64).optional(),
 		filename: z.string(),
 		enableDiarization: z.boolean().optional().default(false),
 	})
@@ -86,6 +89,18 @@ export const POST = route({
 	auth: "optional",
 	body: startTranscriptionBodySchema,
 	handler: async ({ userId, actorId, body }) => {
+		const owner = uploadOwner(userId, actorId);
+		const primaryAudioKey = body.blobUrl ?? body.chunks?.[0]?.blobUrl;
+		if (!owner || !primaryAudioKey) {
+			return Response.json({ error: "Upload identity or reference missing" }, { status: 400 });
+		}
+		const validUpload = body.chunks
+			? storageService.canUseChunks(body.chunks, body.chunkProof)
+			: await storageService.canUseUpload(primaryAudioKey, owner);
+		if (!validUpload) {
+			return Response.json({ error: "Invalid or incomplete upload" }, { status: 400 });
+		}
+
 		let resolvedActorId: string | null = actorId;
 
 		if (userId) {
@@ -107,10 +122,9 @@ export const POST = route({
 		}
 
 		const isChunked = Boolean(body.chunks);
-		const primaryAudioKey = body.blobUrl ?? body.chunks?.[0]?.blobUrl;
 
 		const transcriptionId = await transcriptionsService.create({
-			audioKey: primaryAudioKey!,
+			audioKey: primaryAudioKey,
 			filename: body.filename,
 			source: "web",
 			userId: userId ?? undefined,

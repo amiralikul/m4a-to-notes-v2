@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { upload } from "@vercel/blob/client";
 import { logger } from "@/lib/logger";
 import { env } from "@/env";
 import {
@@ -30,7 +29,7 @@ import { DashboardUploadRail } from "@/components/file-upload/dashboard-upload-r
 import { viewerTranscriptionKeys } from "@/lib/query-keys";
 import { TRIAL_ERROR_CODES } from "@/lib/trial-errors";
 import {
-	AUDIO_LIMITS,
+	AUDIO_LIMITS, audioUploadContentType,
 	SUPPORTED_AUDIO_FORMATS_TEXT,
 } from "@/lib/validation";
 import { AudioPlayer } from "@/components/audio-player";
@@ -69,6 +68,7 @@ interface ChunkManifestItem {
 
 interface ChunkerResponsePayload {
 	chunks?: ChunkManifestItem[];
+	chunkProof?: string;
 	error?: string;
 }
 
@@ -432,7 +432,7 @@ export default function FileUpload({
 	});
 
 	const requestChunkManifest = useCallback(
-		async (file: File): Promise<ChunkManifestItem[]> => {
+		async (file: File) => {
 			if (!AUDIO_CHUNKER_URL) {
 				throw new Error(
 					"Large-file transcription is not configured (missing NEXT_PUBLIC_AUDIO_CHUNKER_URL).",
@@ -482,7 +482,8 @@ export default function FileUpload({
 				throw new Error("Chunker returned malformed chunk metadata.");
 			}
 
-			return chunks;
+			if (!payload.chunkProof) throw new Error("Chunker returned an unsigned manifest.");
+			return { chunks, chunkProof: payload.chunkProof };
 		},
 		[],
 	);
@@ -523,6 +524,7 @@ export default function FileUpload({
 					| {
 							filename: string;
 							chunks: ChunkManifestItem[];
+							chunkProof: string;
 					  };
 
 				if (isLargeFile) {
@@ -538,7 +540,7 @@ export default function FileUpload({
 						),
 					);
 
-					const chunks = await requestChunkManifest(file);
+					const manifest = await requestChunkManifest(file);
 
 					setUploadedFiles((prev) =>
 						prev.map((f) =>
@@ -554,14 +556,26 @@ export default function FileUpload({
 
 					startPayload = {
 						filename: file.name,
-						chunks,
+						...manifest,
 					};
 				} else {
-					const blob = await upload(file.name, file, {
-						access: "public",
-						handleUploadUrl: "/api/upload",
-						multipart: true,
+					const contentType = audioUploadContentType(file.name, file.type);
+					const signed = await fetch("/api/upload", {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({ filename: file.name, contentType, size: file.size }),
 					});
+					const upload = await signed.json();
+					if (!signed.ok) {
+						throw createCodedError(upload.error || "Failed to authorize audio upload", upload.code);
+					}
+					const form = new FormData();
+					for (const [name, value] of Object.entries(upload.fields as Record<string, string>)) {
+						form.append(name, value);
+					}
+					form.append("file", file);
+					const uploaded = await fetch(upload.url, { method: "POST", body: form });
+					if (!uploaded.ok) throw new Error("Failed to upload audio to storage.");
 
 					setUploadedFiles((prev) =>
 						prev.map((f) =>
@@ -570,14 +584,13 @@ export default function FileUpload({
 										...f,
 										status: "uploading" as const,
 										progress: 15,
-										audioUrl: blob.url,
 									}
 								: f,
 						),
 					);
 
 					startPayload = {
-						blobUrl: blob.url,
+						blobUrl: upload.blobUrl,
 						filename: file.name,
 						enableDiarization,
 					};
@@ -615,6 +628,7 @@ export default function FileUpload({
 									status: "processing" as const,
 									progress: 20,
 									transcriptionId: result.transcriptionId,
+									audioUrl: isLargeFile ? undefined : `/api/transcriptions/${encodeURIComponent(result.transcriptionId)}/audio`,
 								}
 							: f,
 					),

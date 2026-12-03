@@ -46,6 +46,7 @@ describe("PATCH /api/me/transcriptions/[transcriptionId]", () => {
 			id: "tr_1",
 			filename: "meeting.m4a",
 			displayName: "Team Sync",
+			audioKey: "https://legacy.public.blob.vercel-storage.com/meeting.m4a",
 		} as never);
 
 		const response = await renameTranscription(
@@ -72,6 +73,7 @@ describe("PATCH /api/me/transcriptions/[transcriptionId]", () => {
 		expect(body.id).toBe("tr_1");
 		expect(body.filename).toBe("meeting.m4a");
 		expect(body.displayName).toBe("Team Sync");
+		expect(body.audioKey).toBe("https://legacy.public.blob.vercel-storage.com/meeting.m4a");
 		expect(body.userId).toBeUndefined();
 		expect(body.ownerId).toBeUndefined();
 		expect(body.source).toBeUndefined();
@@ -93,6 +95,7 @@ describe("PATCH /api/me/transcriptions/[transcriptionId]", () => {
 			id: "tr_1",
 			filename: "meeting.m4a",
 			displayName: "Q1 Review",
+			audioKey: "s3://audio-test/uploads/user/meeting.m4a",
 		} as never);
 
 		const response = await renameTranscription(

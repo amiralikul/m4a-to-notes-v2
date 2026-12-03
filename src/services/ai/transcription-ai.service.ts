@@ -125,7 +125,6 @@ export class TranscriptionAiService {
 			provider: this.provider,
 			mode: "url",
 			model: this.model,
-			audioUrl,
 		});
 
 		const startTime = Date.now();
@@ -149,7 +148,7 @@ export class TranscriptionAiService {
 			if (!response.ok) {
 				const errorBody = await response.text();
 				throw new Error(
-					`Groq API error (${response.status}): ${errorBody.slice(0, 300)}`,
+					`Groq API error (${response.status}): ${errorBody.replaceAll(audioUrl, "[audio URL]").slice(0, 300)}`,
 				);
 			}
 
@@ -180,7 +179,6 @@ export class TranscriptionAiService {
 				mode: "url",
 				model: this.model,
 				duration: `${duration}ms`,
-				audioUrl,
 			});
 			throw new TranscriptionError(
 				`Failed to transcribe audio: ${errorMsg}`,

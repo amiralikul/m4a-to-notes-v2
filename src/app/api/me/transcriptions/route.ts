@@ -1,5 +1,6 @@
 import { route } from "@/lib/route";
 import { transcriptionsService, translationsService } from "@/services";
+import { audioPlaybackPath } from "@/services/storage";
 import type { Transcription } from "@/db/schema";
 
 function mapTranscription(
@@ -17,7 +18,7 @@ function mapTranscription(
 		summaryUpdatedAt: t.summaryUpdatedAt,
 		createdAt: t.createdAt,
 		completedAt: t.completedAt,
-		audioKey: t.audioKey,
+		audioKey: audioPlaybackPath(t.audioKey, t.id),
 		enableDiarization: t.enableDiarization,
 		translationCount: translationCounts.get(t.id) ?? 0,
 	};

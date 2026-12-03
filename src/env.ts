@@ -25,6 +25,7 @@ export const env = createEnv({
 		SUMMARY_PROVIDER: optionalString(),
 		GROQ_API_KEY: optionalString(),
 		OPENAI_API_KEY: optionalString(),
+		NEBIUS_API_KEY: optionalString(),
 		SUMMARY_MODEL: optionalString(),
 		BRIGHTDATA_API_KEY: optionalString(),
 		BRIGHTDATA_LINKEDIN_JOBS_DATASET_ID: z
@@ -63,6 +64,7 @@ export const env = createEnv({
 		SUMMARY_PROVIDER: process.env.SUMMARY_PROVIDER,
 		GROQ_API_KEY: process.env.GROQ_API_KEY,
 		OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+		NEBIUS_API_KEY: process.env.NEBIUS_API_KEY,
 		SUMMARY_MODEL: process.env.SUMMARY_MODEL,
 		BRIGHTDATA_API_KEY: process.env.BRIGHTDATA_API_KEY,
 		BRIGHTDATA_LINKEDIN_JOBS_DATASET_ID:

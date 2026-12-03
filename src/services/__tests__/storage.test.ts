@@ -1,85 +1,80 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { StorageService } from "../storage";
+import { createHmac } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StorageService, audioPlaybackPath } from "@/services/storage";
 
-// Mock @vercel/blob
-vi.mock("@vercel/blob", () => ({
-	put: vi.fn().mockResolvedValue({
-		url: "https://blob.vercel-storage.com/test-abc123.m4a",
-		pathname: "test.m4a",
-	}),
-	del: vi.fn().mockResolvedValue(undefined),
-}));
-
-describe("StorageService", () => {
-	let service: StorageService;
-
+describe("audio storage references", () => {
 	beforeEach(() => {
-		vi.clearAllMocks();
-		service = new StorageService();
+		vi.stubEnv("S3_ENDPOINT", "https://objects.example.com");
+		vi.stubEnv("S3_BUCKET", "audio-test");
+		vi.stubEnv("S3_REGION", "auto");
+		vi.stubEnv("S3_ACCESS_KEY_ID", "test-key");
+		vi.stubEnv("S3_SECRET_ACCESS_KEY", "test-secret");
+		vi.stubEnv(
+			"CHUNK_MANIFEST_SECRET",
+			"test-chunk-manifest-secret-only-for-vitest",
+		);
 	});
 
-	describe("uploadContent", () => {
-		it("uploads content and returns blob URL", async () => {
-			const { put } = await import("@vercel/blob");
+	afterEach(() => vi.unstubAllEnvs());
 
-			const url = await service.uploadContent(
-				"audio/test.m4a",
-				new ArrayBuffer(100),
-				"audio/m4a",
-			);
-
-			expect(url).toBe("https://blob.vercel-storage.com/test-abc123.m4a");
-			expect(put).toHaveBeenCalledWith(
-				"audio/test.m4a",
-				expect.any(ArrayBuffer),
-				{ access: "public", contentType: "audio/m4a" },
-			);
-		});
+	it("issues scoped browser uploads and only persists the stable reference", async () => {
+		const service = new StorageService();
+		const upload = await service.createUpload(
+			"actor:actor-1",
+			"recording.wav",
+			"audio/wav",
+			123,
+		);
+		expect(upload.blobUrl).toMatch(
+			/^s3:\/\/audio-test\/uploads\/[a-f0-9]{64}\/[a-f0-9-]{36}\.wav$/,
+		);
+		expect(new URL(upload.url).hostname).toBe("audio-test.objects.example.com");
+		const policy = JSON.parse(
+			Buffer.from(upload.fields.Policy, "base64").toString(),
+		);
+		expect(policy.conditions).toContainEqual([
+			"content-length-range",
+			123,
+			123,
+		]);
+		expect(policy.conditions).toContainEqual([
+			"eq",
+			"$Content-Type",
+			"audio/wav",
+		]);
+		await expect(
+			service.canUseUpload(upload.blobUrl, "actor:actor-2"),
+		).resolves.toBe(false);
 	});
 
-	describe("downloadContent", () => {
-		it("downloads content from blob URL", async () => {
-			const mockBuffer = new ArrayBuffer(50);
-			global.fetch = vi.fn().mockResolvedValue({
-				ok: true,
-				arrayBuffer: () => Promise.resolve(mockBuffer),
-			});
-
-			const result = await service.downloadContent(
-				"https://blob.vercel-storage.com/test.m4a",
-			);
-
-			expect(result).toBe(mockBuffer);
-			expect(global.fetch).toHaveBeenCalledWith(
-				"https://blob.vercel-storage.com/test.m4a",
-			);
-		});
-
-		it("throws on failed download", async () => {
-			global.fetch = vi.fn().mockResolvedValue({
-				ok: false,
-				status: 404,
-				statusText: "Not Found",
-			});
-
-			await expect(
-				service.downloadContent("https://blob.vercel-storage.com/missing.m4a"),
-			).rejects.toThrow("Failed to download blob");
-		});
+	it("signs private reads and preserves existing Vercel references", async () => {
+		const service = new StorageService();
+		const key = "s3://audio-test/transcription-chunks/job/audio.flac";
+		const url = new URL(await service.readUrl(key));
+		expect(url.hostname).toBe("audio-test.objects.example.com");
+		expect(url.searchParams.get("X-Amz-Signature")).toBeTruthy();
+		expect(audioPlaybackPath(key, "tx-1")).toBe(
+			"/api/transcriptions/tx-1/audio",
+		);
+		const legacy = "https://store.public.blob.vercel-storage.com/file.wav";
+		await expect(service.readUrl(legacy)).resolves.toBe(legacy);
+		expect(audioPlaybackPath(legacy, "tx-1")).toBe(legacy);
 	});
 
-	describe("deleteObject", () => {
-		it("deletes object from blob storage", async () => {
-			const { del } = await import("@vercel/blob");
-
-			await service.deleteObject(
-				"https://blob.vercel-storage.com/test.m4a",
-			);
-
-			expect(del).toHaveBeenCalledWith(
-				"https://blob.vercel-storage.com/test.m4a",
-				expect.objectContaining({ token: undefined }),
-			);
-		});
+	it("accepts the chunker's signed manifest and rejects tampering", () => {
+		const service = new StorageService();
+		const blobUrl = "s3://audio-test/transcription-chunks/job/audio.flac";
+		const chunks = [{ chunkIndex: 0, blobUrl, startMs: 0, endMs: 60000 }];
+		const proof = createHmac(
+			"sha256",
+			"test-chunk-manifest-secret-only-for-vitest",
+		)
+			.update(JSON.stringify([[0, blobUrl, 0, 60000]]))
+			.digest("hex");
+		expect(service.canUseChunks(chunks, proof)).toBe(true);
+		expect(service.canUseChunks([{ ...chunks[0], endMs: 60100 }], proof)).toBe(
+			false,
+		);
+		expect(service.canUseChunks(chunks, undefined)).toBe(false);
 	});
 });

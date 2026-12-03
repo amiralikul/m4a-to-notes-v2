@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { handleUpload } from "@vercel/blob/client";
 import { TRIAL_ERROR_CODES } from "@/lib/trial-errors";
 import { getServerSession } from "@/lib/auth-server";
 import { getUtcDayKey, resolveActorIdentity } from "@/lib/trial-identity";
 import {
 	actorsService,
+	storageService,
 	transcriptionChunksService,
 	transcriptionsService,
 	trialUsageService,
@@ -19,10 +19,6 @@ vi.mock("@/lib/auth-server", () => ({
 	getServerSession: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("@vercel/blob/client", () => ({
-	handleUpload: vi.fn().mockResolvedValue({ ok: true }),
-}));
-
 vi.mock("@/lib/trial-identity", () => ({
 	resolveActorIdentity: vi.fn().mockResolvedValue({ actorId: "actor-1" }),
 	getUtcDayKey: vi.fn().mockReturnValue("2026-02-16"),
@@ -30,6 +26,11 @@ vi.mock("@/lib/trial-identity", () => ({
 }));
 
 vi.mock("@/services", () => ({
+	storageService: {
+		createUpload: vi.fn().mockResolvedValue({ ok: true }),
+		canUseUpload: vi.fn().mockResolvedValue(true),
+		canUseChunks: vi.fn().mockReturnValue(true),
+	},
 	actorsService: {
 		ensureActor: vi.fn().mockResolvedValue(undefined),
 		getOrCreateForUser: vi.fn(),
@@ -74,7 +75,7 @@ describe("Anonymous trial routes", () => {
 	it("allows anonymous upload token creation when quota remains", async () => {
 		const request = new Request("http://localhost:3000/api/upload", {
 			method: "POST",
-			body: JSON.stringify({ filename: "a.m4a" }),
+			body: JSON.stringify({ filename: "a.m4a", contentType: "audio/mp4", size: 123 }),
 			headers: { "Content-Type": "application/json" },
 		});
 
@@ -86,7 +87,7 @@ describe("Anonymous trial routes", () => {
 			"2026-02-16",
 		);
 		expect(actorsService.ensureActor).toHaveBeenCalledWith("actor-1");
-		expect(handleUpload).toHaveBeenCalledOnce();
+		expect(storageService.createUpload).toHaveBeenCalledWith("actor:actor-1", "a.m4a", "audio/mp4", 123);
 	});
 
 	it("allows anonymous start-transcription for first three requests and blocks fourth", async () => {
@@ -177,12 +178,26 @@ describe("Anonymous trial routes", () => {
 		expect(workflowService.startTranscription).toHaveBeenCalledWith("tr-1");
 	});
 
+	it("rejects untrusted chunk manifests before consuming quota or starting a workflow", async () => {
+		vi.mocked(storageService.canUseChunks).mockReturnValueOnce(false);
+		const response = await startTranscription(new Request("http://localhost:3000/api/start-transcription", {
+			method: "POST",
+			body: JSON.stringify({
+				filename: "chunked.wav",
+				chunks: [{ chunkIndex: 0, blobUrl: "s3://audio-test/transcription-chunks/job/audio.flac", startMs: 0, endMs: 100 }],
+			}),
+		}));
+		expect(response.status).toBe(400);
+		expect(trialUsageService.consumeSlot).not.toHaveBeenCalled();
+		expect(workflowService.startTranscription).not.toHaveBeenCalled();
+	});
+
 	it("returns 429 for anonymous upload when daily quota is exhausted", async () => {
 		vi.mocked(trialUsageService.getRemaining).mockResolvedValue(0);
 
 		const request = new Request("http://localhost:3000/api/upload", {
 			method: "POST",
-			body: JSON.stringify({ filename: "a.m4a" }),
+			body: JSON.stringify({ filename: "a.m4a", contentType: "audio/mp4", size: 123 }),
 			headers: { "Content-Type": "application/json" },
 		});
 
@@ -192,7 +207,7 @@ describe("Anonymous trial routes", () => {
 		expect(response.status).toBe(429);
 		expect(body.error).toContain("Daily free limit reached");
 		expect(body.code).toBe(TRIAL_ERROR_CODES.DAILY_LIMIT_REACHED);
-		expect(handleUpload).not.toHaveBeenCalled();
+		expect(storageService.createUpload).not.toHaveBeenCalled();
 	});
 
 	it("allows anonymous user to poll only own transcription status", async () => {

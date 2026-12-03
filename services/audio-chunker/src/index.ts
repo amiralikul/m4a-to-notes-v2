@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rm, stat } from "node:fs/promises";
+import { createHmac, randomUUID } from "node:crypto";
+import { mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -9,11 +9,12 @@ import express, { type Request, type Response } from "express";
 import multer from "multer";
 import pino from "pino";
 import { z } from "zod";
-import { put } from "@vercel/blob";
-import { getChunkerEnv } from "./env";
+import { createChunkStorage } from "./storage.js";
+import { getChunkerEnv } from "./env.js";
 
 const execFileAsync = promisify(execFile);
 const env = getChunkerEnv();
+const storage = createChunkStorage(env);
 
 const logger = pino({ level: env.LOG_LEVEL });
 const app = express();
@@ -78,18 +79,7 @@ interface ChunkResponseBody {
 	chunkSeconds: number;
 	overlapSeconds: number;
 	chunks: ChunkManifestItem[];
-}
-
-function getBlobToken(): string {
-	const token = env.BLOB_READ_WRITE_TOKEN || env.M4A_TO_NOTES_READ_WRITE_TOKEN;
-
-	if (!token) {
-		throw new Error(
-			"Missing BLOB_READ_WRITE_TOKEN or M4A_TO_NOTES_READ_WRITE_TOKEN",
-		);
-	}
-
-	return token;
+	chunkProof: string;
 }
 
 function parseAllowedOrigins(): string[] | null {
@@ -115,18 +105,22 @@ function sanitizeBaseFilename(name: string): string {
 }
 
 async function getDurationSeconds(inputPath: string): Promise<number> {
-	const { stdout } = await execFileAsync("ffprobe", [
-		"-v",
-		"error",
-		"-show_entries",
-		"format=duration",
-		"-of",
-		"default=noprint_wrappers=1:nokey=1",
-		inputPath,
-	], {
-		timeout: FFPROBE_TIMEOUT_MS,
-		killSignal: SUBPROCESS_KILL_SIGNAL,
-	});
+	const { stdout } = await execFileAsync(
+		"ffprobe",
+		[
+			"-v",
+			"error",
+			"-show_entries",
+			"format=duration",
+			"-of",
+			"default=noprint_wrappers=1:nokey=1",
+			inputPath,
+		],
+		{
+			timeout: FFPROBE_TIMEOUT_MS,
+			killSignal: SUBPROCESS_KILL_SIGNAL,
+		},
+	);
 
 	const duration = Number.parseFloat(stdout.trim());
 	if (!Number.isFinite(duration) || duration <= 0) {
@@ -142,49 +136,33 @@ async function createChunkFile(params: {
 	startSeconds: number;
 	durationSeconds: number;
 }): Promise<void> {
-	await execFileAsync("ffmpeg", [
-		"-hide_banner",
-		"-loglevel",
-		"error",
-		"-y",
-		"-ss",
-		params.startSeconds.toString(),
-		"-t",
-		params.durationSeconds.toString(),
-		"-i",
-		params.inputPath,
-		"-vn",
-		"-ac",
-		"1",
-		"-ar",
-		"16000",
-		"-c:a",
-		"flac",
-		params.outputPath,
-	], {
-		timeout: FFMPEG_TIMEOUT_MS,
-		killSignal: SUBPROCESS_KILL_SIGNAL,
-	});
-}
-
-async function uploadChunkToBlob(params: {
-	blobPath: string;
-	chunkPath: string;
-	blobToken: string;
-}): Promise<{ url: string; sizeBytes: number }> {
-	const data = await readFile(params.chunkPath);
-	const chunkStats = await stat(params.chunkPath);
-
-	const blob = await put(params.blobPath, data, {
-		access: "public",
-		contentType: "audio/flac",
-		token: params.blobToken,
-	});
-
-	return {
-		url: blob.url,
-		sizeBytes: chunkStats.size,
-	};
+	await execFileAsync(
+		"ffmpeg",
+		[
+			"-hide_banner",
+			"-loglevel",
+			"error",
+			"-y",
+			"-ss",
+			params.startSeconds.toString(),
+			"-t",
+			params.durationSeconds.toString(),
+			"-i",
+			params.inputPath,
+			"-vn",
+			"-ac",
+			"1",
+			"-ar",
+			"16000",
+			"-c:a",
+			"flac",
+			params.outputPath,
+		],
+		{
+			timeout: FFMPEG_TIMEOUT_MS,
+			killSignal: SUBPROCESS_KILL_SIGNAL,
+		},
+	);
 }
 
 async function removePath(filePath: string | undefined): Promise<void> {
@@ -215,16 +193,16 @@ app.post(
 		}
 
 		let requestOptions: z.infer<typeof requestSchema>;
-			try {
-				requestOptions = requestSchema.parse(req.body);
-			} catch (error) {
-				if (error instanceof z.ZodError) {
-					await removePath(file.path);
-					res.status(400).json({
-						error: "Invalid chunk options",
-						details: error.issues,
-					});
-					return;
+		try {
+			requestOptions = requestSchema.parse(req.body);
+		} catch (error) {
+			if (error instanceof z.ZodError) {
+				await removePath(file.path);
+				res.status(400).json({
+					error: "Invalid chunk options",
+					details: error.issues,
+				});
+				return;
 			}
 			throw error;
 		}
@@ -233,11 +211,11 @@ app.post(
 		const inputPath = file.path;
 		const baseFilename = sanitizeBaseFilename(file.originalname || "audio");
 		const tempChunkDir = path.join(tmpdir(), `audio-chunks-${jobId}`);
-			const chunkResults: ChunkManifestItem[] = [];
+		const chunkResults: ChunkManifestItem[] = [];
+		const uploadedKeys: string[] = [];
 
-			try {
-				const blobToken = getBlobToken();
-				await mkdir(tempChunkDir, { recursive: true });
+		try {
+			await mkdir(tempChunkDir, { recursive: true });
 
 			const totalDurationSeconds = await getDurationSeconds(inputPath);
 			const strideSeconds =
@@ -262,19 +240,16 @@ app.post(
 					durationSeconds,
 				});
 
-				const blobPath = `transcription-chunks/${jobId}/${chunkName}`;
-				const uploadResult = await uploadChunkToBlob({
-					blobPath,
-					chunkPath: localChunkPath,
-					blobToken,
-				});
+				const key = `transcription-chunks/${jobId}/${chunkName}`;
+				uploadedKeys.push(key);
+				const uploaded = await storage.upload(key, localChunkPath);
 
 				chunkResults.push({
 					chunkIndex,
-					blobUrl: uploadResult.url,
+					blobUrl: uploaded.reference,
 					startMs: Math.round(startSeconds * 1000),
 					endMs: Math.round(endSeconds * 1000),
-					sizeBytes: uploadResult.sizeBytes,
+					sizeBytes: uploaded.size,
 					contentType: "audio/flac",
 				});
 
@@ -286,7 +261,9 @@ app.post(
 			}
 
 			if (chunkResults.length === 0) {
-				throw new Error("No chunks were generated from the provided audio file");
+				throw new Error(
+					"No chunks were generated from the provided audio file",
+				);
 			}
 
 			if (chunkResults.length >= MAX_CHUNKS) {
@@ -301,6 +278,18 @@ app.post(
 				chunkSeconds: requestOptions.chunkSeconds,
 				overlapSeconds: requestOptions.overlapSeconds,
 				chunks: chunkResults,
+				chunkProof: createHmac("sha256", env.CHUNK_MANIFEST_SECRET)
+					.update(
+						JSON.stringify(
+							chunkResults.map(({ chunkIndex, blobUrl, startMs, endMs }) => [
+								chunkIndex,
+								blobUrl,
+								startMs,
+								endMs,
+							]),
+						),
+					)
+					.digest("hex"),
 			};
 
 			logger.info(
@@ -315,19 +304,19 @@ app.post(
 
 			res.status(201).json(responseBody);
 		} catch (error) {
+			const cleanup = await Promise.allSettled(
+				uploadedKeys.map((key) => storage.remove(key)),
+			);
 			logger.error(
 				{
 					error: error instanceof Error ? error.message : "Unknown error",
 					jobId,
+					cleanupFailures: cleanup.filter(({ status }) => status === "rejected")
+						.length,
 				},
 				"Audio chunking failed",
 			);
-			res.status(500).json({
-				error:
-					error instanceof Error
-						? error.message
-						: "Failed to chunk and upload audio",
-			});
+			res.status(500).json({ error: "Failed to chunk and upload audio" });
 		} finally {
 			await removePath(inputPath);
 			await removePath(tempChunkDir);

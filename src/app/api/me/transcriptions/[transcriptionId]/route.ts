@@ -2,10 +2,12 @@ import { z } from "zod";
 import { route, type OwnerIdentity } from "@/lib/route";
 import { NotFoundError } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/errors";
+import { audioPlaybackPath } from "@/services/storage";
 import { logger } from "@/lib/logger";
 import {
 	transcriptionsService,
 	storageService,
+	transcriptionChunksService,
 } from "@/services";
 
 function mapRenameResponse(transcription: Awaited<ReturnType<typeof transcriptionsService.updateDisplayName>>) {
@@ -20,7 +22,7 @@ function mapRenameResponse(transcription: Awaited<ReturnType<typeof transcriptio
 		summaryUpdatedAt: transcription.summaryUpdatedAt,
 		createdAt: transcription.createdAt,
 		completedAt: transcription.completedAt,
-		audioKey: transcription.audioKey,
+		audioKey: audioPlaybackPath(transcription.audioKey, transcription.id),
 		enableDiarization: transcription.enableDiarization,
 	};
 }
@@ -38,7 +40,13 @@ export const DELETE = route({
 
 		if (transcription.audioKey) {
 			try {
-				await storageService.deleteObject(transcription.audioKey);
+				if (transcription.audioKey.startsWith("s3://")) {
+					const chunks = await transcriptionChunksService.findByTranscriptionId(params.transcriptionId);
+					const references = new Set([transcription.audioKey, ...chunks.map(({ blobUrl }) => blobUrl)]);
+					await Promise.all([...references].map((reference) => storageService.deleteObject(reference)));
+				} else {
+					await storageService.deleteObject(transcription.audioKey);
+				}
 			} catch (blobError) {
 				logger.warn("Failed to delete audio blob", {
 					transcriptionId: params.transcriptionId,

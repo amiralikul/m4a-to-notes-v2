@@ -28,7 +28,7 @@ export const usersService = new UsersService(db, logger);
 const transcriptionProvider = parseTranscriptionProvider(
 	env.TRANSCRIPTION_PROVIDER,
 );
-const textAiProvider = parseTextAiProvider(env.SUMMARY_PROVIDER);
+const summaryProvider = parseTextAiProvider(env.SUMMARY_PROVIDER);
 
 export const transcriptionAiService = new TranscriptionAiService(
 	{
@@ -40,12 +40,19 @@ export const transcriptionAiService = new TranscriptionAiService(
 );
 export const textAiService = new TextAiService(
 	{
-		provider: textAiProvider,
+		provider: "openai",
 		model: env.SUMMARY_MODEL,
-		openaiKey: env.OPENAI_API_KEY || "",
+		apiKey: env.OPENAI_API_KEY || "",
 	},
 	logger,
 );
+export const summaryAiService =
+	summaryProvider === "nebius"
+		? new TextAiService(
+				{ provider: summaryProvider, apiKey: env.NEBIUS_API_KEY || "" },
+				logger,
+			)
+		: textAiService;
 
 export const storageService = new StorageService();
 export const workflowService = new WorkflowService(logger);

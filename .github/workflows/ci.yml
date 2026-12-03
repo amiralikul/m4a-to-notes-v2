@@ -29,7 +29,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "24.22.1"
           cache: npm
 
       - name: Install dependencies
@@ -48,7 +48,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "24.22.1"
           cache: npm
 
       - name: Install dependencies
@@ -67,7 +67,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "24.22.1"
           cache: npm
 
       - name: Install dependencies
@@ -79,23 +79,22 @@ jobs:
   integration-tests:
     name: integration-tests
     runs-on: ubuntu-latest
-    environment: Preview
     env:
-      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-      M4A_TO_NOTES_READ_WRITE_TOKEN: ${{ secrets.M4A_TO_NOTES_READ_WRITE_TOKEN }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      TURSO_DATABASE_URL: file:./integration.db
+      BETTER_AUTH_SECRET: integration-only-auth-secret-do-not-use-outside-ci
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      TEST_BASE_URL: http://127.0.0.1:3000
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: wavestotext-ci
+      S3_ACCESS_KEY_ID: wavestotest
+      S3_SECRET_ACCESS_KEY: wavestotest-local-storage
+      GROQ_API_KEY: ci-groq-stub
+      NEBIUS_API_KEY: ci-nebius-stub
       TRANSCRIPTION_PROVIDER: groq
-      SUMMARY_MODEL: gpt-5-mini
-      SUMMARY_PROVIDER: openai
-      INNGEST_SIGNING_KEY: ${{ secrets.INNGEST_SIGNING_KEY }}
-      INNGEST_EVENT_KEY: ${{ secrets.INNGEST_EVENT_KEY }}
+      SUMMARY_PROVIDER: nebius
       INNGEST_DEV: "1"
       INNGEST_BASE_URL: http://127.0.0.1:8288
-      TRIAL_COOKIE_SECRET: ${{ secrets.TRIAL_COOKIE_SECRET }}
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
-      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -103,28 +102,47 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "24.22.1"
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate required secrets
+      - name: Start local object storage
         run: |
-          missing=""
-          [ -z "$TURSO_DATABASE_URL" ] && missing="$missing STAGING_TURSO_DATABASE_URL"
-          [ -z "$M4A_TO_NOTES_READ_WRITE_TOKEN" ] && missing="$missing M4A_TO_NOTES_READ_WRITE_TOKEN"
-          [ -z "$OPENAI_API_KEY" ] && missing="$missing OPENAI_API_KEY"
-          [ -z "$GROQ_API_KEY" ] && missing="$missing GROQ_API_KEY"
-          [ -z "$INNGEST_SIGNING_KEY" ] && missing="$missing INNGEST_SIGNING_KEY"
-          [ -z "$INNGEST_EVENT_KEY" ] && missing="$missing INNGEST_EVENT_KEY"
-          [ -z "$TRIAL_COOKIE_SECRET" ] && missing="$missing TRIAL_COOKIE_SECRET"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing required secrets:$missing"
-            exit 1
-          fi
+          docker run --rm -d --name wavestotext-ci-storage -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" \
+            cgr.dev/chainguard/minio@sha256:0e37bf3b452dbea1f62d0782961a91304e051460f3b87cfd6bc65a5acdd66560 server /data
+          timeout 60 bash -c 'until curl -sf "$S3_ENDPOINT/minio/health/live" > /dev/null; do sleep 2; done'
+
+      - name: Initialize the test database and bucket
+        run: |
+          node --input-type=module <<'JS'
+          import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
+          import { drizzle } from "drizzle-orm/libsql";
+          import { migrate } from "drizzle-orm/libsql/migrator";
+
+          const db = drizzle(process.env.TURSO_DATABASE_URL);
+          try {
+            await migrate(db, { migrationsFolder: "./drizzle" });
+          } finally {
+            db.$client.close();
+          }
+
+          const storage = new S3Client({
+            endpoint: process.env.S3_ENDPOINT,
+            region: process.env.S3_REGION,
+            credentials: {
+              accessKeyId: process.env.S3_ACCESS_KEY_ID,
+              secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+            },
+          });
+          await storage.send(new CreateBucketCommand({ Bucket: process.env.S3_BUCKET }));
+          JS
 
       - name: Start Next.js dev server
+        env:
+          NODE_OPTIONS: --import=./e2e/helpers/ai-stub.mjs
         run: npm run dev > /tmp/next-dev.log 2>&1 &
 
       - name: Wait for Next.js to be ready
@@ -138,7 +156,7 @@ jobs:
             || { echo "::error::Inngest route failed to start within 60 seconds"; exit 1; }
 
       - name: Start Inngest dev server
-        run: npx inngest-cli@latest dev --no-discovery -u http://127.0.0.1:3000/api/inngest > /tmp/inngest-dev.log 2>&1 &
+        run: npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3000/api/inngest > /tmp/inngest-dev.log 2>&1 &
 
       - name: Wait for Inngest dev server to be ready
         run: |

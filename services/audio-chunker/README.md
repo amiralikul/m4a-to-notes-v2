@@ -7,8 +7,8 @@ Standalone microservice for large-audio chunking.
 - Accepts one audio file (`multipart/form-data`, field name: `audio`)
 - Splits audio into overlapping chunks using native `ffmpeg`
 - Re-encodes chunks to `audio/flac` (`16kHz`, mono)
-- Uploads chunks to Vercel Blob
-- Returns a chunk manifest compatible with `/api/start-transcription` (`chunks[]`)
+- Streams chunks to a private Railway Bucket
+- Returns `chunks[]` and `chunkProof` for `/api/start-transcription`
 
 ## API
 
@@ -30,14 +30,15 @@ Response:
 {
   "jobId": "uuid",
   "filename": "meeting.m4a",
-  "chunkCount": 12,
-  "totalDurationMs": 7200000,
+  "chunkCount": 1,
+  "totalDurationMs": 600000,
   "chunkSeconds": 600,
   "overlapSeconds": 10,
+  "chunkProof": "64-character hexadecimal signature",
   "chunks": [
     {
       "chunkIndex": 0,
-      "blobUrl": "https://...",
+      "blobUrl": "s3://example-bucket/transcription-chunks/uuid/meeting_0000.flac",
       "startMs": 0,
       "endMs": 600000,
       "sizeBytes": 1234567,
@@ -49,7 +50,8 @@ Response:
 
 ## Environment
 
-- `BLOB_READ_WRITE_TOKEN` or `M4A_TO_NOTES_READ_WRITE_TOKEN` (required)
+- `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` (required)
+- `CHUNK_MANIFEST_SECRET` (required, at least 32 characters, shared with the web service)
 - `PORT` (optional, default `8080`)
 - `ALLOWED_ORIGINS` (optional, comma-separated CORS origins)
 - `LOG_LEVEL` (optional, default `info`)
@@ -58,11 +60,10 @@ Response:
 
 ```bash
 cd services/audio-chunker
-npm install
+npm ci
 npm run dev
 ```
 
 ## Deploy
 
-Use the included `Dockerfile` on Render/Railway/Fly.
-Make sure `ffmpeg` is available in the runtime image.
+The included `Dockerfile` installs FFmpeg. See the [Railway deployment guide](../../docs/deployment/railway.md).
