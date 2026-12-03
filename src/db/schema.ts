@@ -348,22 +348,7 @@ export function isFlexibleSummary(
 	return "contentType" in data && "sections" in data;
 }
 
-export interface JobAnalysisOneWeekPlanDay {
-	day: number;
-	title: string;
-	tasks: string[];
-}
-
-export interface JobAnalysisResultData {
-	compatibilityScore: number;
-	compatibilitySummary: string;
-	strengths: string[];
-	gaps: string[];
-	interviewQuestions: string[];
-	interviewPreparation: string[];
-	oneWeekPlan: JobAnalysisOneWeekPlanDay[];
-}
-
+// Retain legacy job match data in existing databases.
 export const jobAnalyses = sqliteTable(
 	"job_analyses",
 	{
@@ -383,7 +368,7 @@ export const jobAnalyses = sqliteTable(
 		brightDataRawPayload: text("brightdata_raw_payload", {
 			mode: "json",
 		}).$type<unknown>(),
-		resultData: text("result_data", { mode: "json" }).$type<JobAnalysisResultData>(),
+		resultData: text("result_data", { mode: "json" }).$type<unknown>(),
 		compatibilityScore: integer("compatibility_score"),
 		modelProvider: text("model_provider"),
 		modelName: text("model_name"),
@@ -445,10 +430,6 @@ export type InsertAuthVerification = typeof verifications.$inferInsert;
 
 export type BillingSubscription = typeof billingSubscriptions.$inferSelect;
 export type InsertBillingSubscription = typeof billingSubscriptions.$inferInsert;
-
-export type JobAnalysis = typeof jobAnalyses.$inferSelect;
-export type InsertJobAnalysis = typeof jobAnalyses.$inferInsert;
-export type UpdateJobAnalysis = Partial<Omit<JobAnalysis, "id">>;
 
 // Translations table - stores translated versions of transcriptions
 export const translations = sqliteTable(

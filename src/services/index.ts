@@ -6,11 +6,8 @@ import { StorageService } from "./storage";
 import { WorkflowService } from "./workflow";
 import { TrialUsageService } from "./trial-usage";
 import { ActorsService } from "./actors";
-import { JobAnalysesService } from "./job-analyses";
-import { BrightDataService } from "./brightdata.service";
 import {
 	AssemblyAiService,
-	JobFitAiService,
 	parseTextAiProvider,
 	parseTranscriptionProvider,
 	TextAiService,
@@ -58,22 +55,6 @@ export const storageService = new StorageService();
 export const workflowService = new WorkflowService(logger);
 export const trialUsageService = new TrialUsageService(db, logger);
 export const actorsService = new ActorsService(db, logger);
-export const jobAnalysesService = new JobAnalysesService(db, logger);
-export const brightDataService = new BrightDataService(
-	{
-		apiKey: env.BRIGHTDATA_API_KEY || "",
-		datasetId: env.BRIGHTDATA_LINKEDIN_JOBS_DATASET_ID,
-	},
-	logger,
-);
-export const jobFitAiService = new JobFitAiService(
-	{
-		apiKey: env.ANTHROPIC_API_KEY || "",
-		model: env.ANTHROPIC_MODEL,
-		maxRetries: env.ANTHROPIC_MAX_RETRIES ?? env.ANTHROPIC_MAX_ATTEMPTS ?? 2,
-	},
-	logger,
-);
 export const translationsService = new TranslationsService(db, logger);
 export const assemblyAiService = new AssemblyAiService(
 	{ apiKey: env.ASSEMBLYAI_API_KEY || "" },

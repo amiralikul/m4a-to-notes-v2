@@ -11,10 +11,6 @@ export {
 	type TextAiServiceConfig,
 } from "./text-ai.service";
 export {
-	JobFitAiService,
-	type JobFitAiServiceConfig,
-} from "./job-fit-ai.service";
-export {
 	AssemblyAiService,
 	type AssemblyAiServiceConfig,
 	type AssemblyAiResult,
