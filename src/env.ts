@@ -7,9 +7,6 @@ const emptyStringToUndefined = (value: unknown) =>
 const optionalString = () =>
 	z.preprocess(emptyStringToUndefined, z.string().min(1).optional());
 
-const optionalInt = () =>
-	z.preprocess(emptyStringToUndefined, z.coerce.number().int().optional());
-
 export const env = createEnv({
 	server: {
 		NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -27,15 +24,6 @@ export const env = createEnv({
 		OPENAI_API_KEY: optionalString(),
 		NEBIUS_API_KEY: optionalString(),
 		SUMMARY_MODEL: optionalString(),
-		BRIGHTDATA_API_KEY: optionalString(),
-		BRIGHTDATA_LINKEDIN_JOBS_DATASET_ID: z
-			.string()
-			.min(1)
-			.default("gd_lpfll7v5hcqtkxl6l"),
-		ANTHROPIC_API_KEY: optionalString(),
-		ANTHROPIC_MODEL: z.string().min(1).default("claude-haiku-4-5"),
-		ANTHROPIC_MAX_RETRIES: optionalInt(),
-		ANTHROPIC_MAX_ATTEMPTS: optionalInt(),
 		ASSEMBLYAI_API_KEY: optionalString(),
 		BLOB_READ_WRITE_TOKEN: optionalString(),
 		M4A_TO_NOTES_READ_WRITE_TOKEN: optionalString(),
@@ -66,13 +54,6 @@ export const env = createEnv({
 		OPENAI_API_KEY: process.env.OPENAI_API_KEY,
 		NEBIUS_API_KEY: process.env.NEBIUS_API_KEY,
 		SUMMARY_MODEL: process.env.SUMMARY_MODEL,
-		BRIGHTDATA_API_KEY: process.env.BRIGHTDATA_API_KEY,
-		BRIGHTDATA_LINKEDIN_JOBS_DATASET_ID:
-			process.env.BRIGHTDATA_LINKEDIN_JOBS_DATASET_ID,
-		ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
-		ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL,
-		ANTHROPIC_MAX_RETRIES: process.env.ANTHROPIC_MAX_RETRIES,
-		ANTHROPIC_MAX_ATTEMPTS: process.env.ANTHROPIC_MAX_ATTEMPTS,
 		ASSEMBLYAI_API_KEY: process.env.ASSEMBLYAI_API_KEY,
 		BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
 		M4A_TO_NOTES_READ_WRITE_TOKEN: process.env.M4A_TO_NOTES_READ_WRITE_TOKEN,
