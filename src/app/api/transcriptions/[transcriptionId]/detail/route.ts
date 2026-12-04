@@ -2,6 +2,7 @@ import { z } from "zod";
 import { route, type OwnerIdentity } from "@/lib/route";
 import { NotFoundError } from "@/lib/errors";
 import { transcriptionsService } from "@/services";
+import { audioPlaybackPath } from "@/services/storage";
 
 export const GET = route({
 	auth: "optional",
@@ -14,6 +15,9 @@ export const GET = route({
 
 		if (!detail) throw new NotFoundError("Transcription not found");
 
-		return detail;
+		return {
+			...detail,
+			audioKey: audioPlaybackPath(detail.audioKey, detail.transcriptionId),
+		};
 	},
 });
