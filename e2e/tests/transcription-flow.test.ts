@@ -26,7 +26,7 @@ describe("Transcription Flow (E2E)", () => {
 		}
 	});
 
-	it("should transcribe audio and generate summary", async () => {
+	it("transcribes audio, generates a summary and serves the recording", async () => {
 		const startRes = await api.post("/api/start-transcription", {
 			blobUrl,
 			filename: "test-audio.m4a",
@@ -45,6 +45,18 @@ describe("Transcription Flow (E2E)", () => {
 		expect(result.status).toBe("completed");
 		expect(result.preview).toContain("blue lantern");
 		expect(result.summaryStatus).toBe("completed");
+
+		const detail = await api.get(
+			`/api/transcriptions/${transcriptionId}/detail`,
+		);
+		expect(detail.ok).toBe(true);
+		const { audioKey } = await detail.json();
+		expect(audioKey).toBe(`/api/transcriptions/${transcriptionId}/audio`);
+
+		const audio = await api.get(audioKey);
+		expect(audio.ok).toBe(true);
+		expect(audio.headers.get("content-type")).toBe("audio/mp4");
+		expect((await audio.arrayBuffer()).byteLength).toBeGreaterThan(0);
 
 		const summary = await api.get(
 			`/api/transcriptions/${transcriptionId}/summary`,

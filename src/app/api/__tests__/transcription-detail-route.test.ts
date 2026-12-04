@@ -33,30 +33,44 @@ describe("GET /api/transcriptions/[transcriptionId]/detail", () => {
 		vi.mocked(actorsService.ensureActor).mockResolvedValue(undefined);
 	});
 
-	it("returns displayName in the detail payload", async () => {
-		vi.mocked(transcriptionsService.getDetailForOwner).mockResolvedValue({
-			transcriptionId: "tr_1",
-			filename: "meeting.m4a",
-			displayName: "Team Sync",
-			status: "completed",
-			progress: 100,
-			createdAt: "2026-03-20T00:00:00.000Z",
-			completedAt: "2026-03-20T00:05:00.000Z",
-			preview: "hello",
-			enableDiarization: false,
-			diarizationData: null,
-			transcriptText: "hello",
-			summaryStatus: null,
-			summaryUpdatedAt: null,
-		} as never);
+	it.each([
+		{
+			audioKey: "s3://audio-test/uploads/user/meeting.m4a",
+			playbackPath: "/api/transcriptions/tr_1/audio",
+		},
+		{
+			audioKey: "https://legacy.public.blob.vercel-storage.com/meeting.m4a",
+			playbackPath: "https://legacy.public.blob.vercel-storage.com/meeting.m4a",
+		},
+	])(
+		"returns the playback link and display name for $audioKey",
+		async ({ audioKey, playbackPath }) => {
+			vi.mocked(transcriptionsService.getDetailForOwner).mockResolvedValue({
+				transcriptionId: "tr_1",
+				filename: "meeting.m4a",
+				displayName: "Team Sync",
+				audioKey,
+				status: "completed",
+				progress: 100,
+				createdAt: "2026-03-20T00:00:00.000Z",
+				completedAt: "2026-03-20T00:05:00.000Z",
+				preview: "hello",
+				enableDiarization: false,
+				diarizationData: null,
+				transcriptText: "hello",
+				summaryStatus: null,
+				summaryUpdatedAt: null,
+			} as never);
 
-		const response = await getTranscriptionDetail(new Request("http://x"), {
-			params: Promise.resolve({ transcriptionId: "tr_1" }),
-		});
-		const body = await response.json();
+			const response = await getTranscriptionDetail(new Request("http://x"), {
+				params: Promise.resolve({ transcriptionId: "tr_1" }),
+			});
+			const body = await response.json();
 
-		expect(response.status).toBe(200);
-		expect(body.displayName).toBe("Team Sync");
-		expect(body.filename).toBe("meeting.m4a");
-	});
+			expect(response.status).toBe(200);
+			expect(body.displayName).toBe("Team Sync");
+			expect(body.filename).toBe("meeting.m4a");
+			expect(body.audioKey).toBe(playbackPath);
+		},
+	);
 });
