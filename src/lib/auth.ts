@@ -1,17 +1,14 @@
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
-import { env } from "@/env";
 import { db } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema";
+import { googleAuthConfig } from "@/lib/auth-providers";
 import {
 	buildResetPasswordEmail,
 	buildVerificationEmail,
 	sendAuthEmail,
 } from "@/lib/email";
-
-const googleClientId = env.GOOGLE_CLIENT_ID;
-const googleClientSecret = env.GOOGLE_CLIENT_SECRET;
 
 export const auth = betterAuth({
 	appName: "WavesToText",
@@ -50,16 +47,7 @@ export const auth = betterAuth({
 		},
 	},
 	plugins: [nextCookies()],
-	...(googleClientId && googleClientSecret
-		? {
-				socialProviders: {
-					google: {
-						clientId: googleClientId,
-						clientSecret: googleClientSecret,
-					},
-				},
-			}
-		: {}),
+	socialProviders: googleAuthConfig ? { google: googleAuthConfig } : {},
 });
 
 export type BetterAuthSession = typeof auth.$Infer.Session;

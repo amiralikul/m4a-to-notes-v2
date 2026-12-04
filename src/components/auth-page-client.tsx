@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState, type ComponentProps } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -15,13 +16,19 @@ const dashboardPath = "/dashboard";
 const emailVerificationSentPath = "/auth?check-email=1";
 const emailVerifiedPath = "/auth?verified=1";
 
-export function AuthPageClient({
-	isGoogleAuthEnabled,
-}: {
-	isGoogleAuthEnabled: boolean;
-}) {
+export function AuthPageClient() {
 	const router = useRouter();
 	const searchParams = useSearchParams();
+	const { data: providers } = useQuery({
+		queryKey: ["auth-providers"],
+		queryFn: async ({ signal }): Promise<{ googleEnabled: boolean }> => {
+			const response = await fetch("/api/auth/providers", { signal });
+			if (!response.ok) {
+				throw new Error("Could not check sign-in providers.");
+			}
+			return response.json();
+		},
+	});
 	const isEmailCheckState = searchParams.get("check-email") === "1";
 	const isEmailVerifiedState = searchParams.get("verified") === "1";
 	const verificationEmail = searchParams.get("email");
@@ -240,7 +247,7 @@ export function AuthPageClient({
 							</TabsContent>
 						</Tabs>
 
-						{isGoogleAuthEnabled ? (
+						{providers?.googleEnabled === true ? (
 							<div className="mt-6 space-y-3">
 								<div className="relative text-center text-xs uppercase tracking-[0.2em] text-stone-500">
 									<span className="bg-white px-2">or continue with</span>
