@@ -32,9 +32,9 @@ export interface TranscriptionWorkspacePaneProps {
 	availableLanguages?: DashboardLanguageOption[];
 	selectedLanguage?: string;
 	viewingTranslationId?: string | null;
-	audioSrc?: string;
+	audioSrc?: string | null;
 	transcriptDownloadHref?: string;
-	audioDownloadHref?: string;
+	audioDownloadHref?: string | null;
 	onDeleteTranscription?: () => void;
 	onRenameTranscription?: (nextDisplayName: string) => Promise<void> | void;
 	renameIsPending?: boolean;
@@ -207,7 +207,11 @@ export function TranscriptionWorkspacePane({
 						<TabsTrigger value="chat" className="cursor-pointer">Chat</TabsTrigger>
 					</TabsList>
 
-					<AudioPlayer src={resolvedAudioSrc} />
+					{resolvedAudioSrc ? (
+						<AudioPlayer src={resolvedAudioSrc} />
+					) : (
+						<p className="text-sm text-muted-foreground">Audio unavailable</p>
+					)}
 
 					<TabsContent value="summary" className="mt-0 outline-none">
 						<TranscriptionSummaryPanel

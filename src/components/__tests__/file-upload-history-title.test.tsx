@@ -32,10 +32,6 @@ vi.mock("@/env", () => ({
 	env: { NEXT_PUBLIC_AUDIO_CHUNKER_URL: "" },
 }));
 
-vi.mock("@vercel/blob/client", () => ({
-	upload: vi.fn(),
-}));
-
 vi.mock("@/lib/logger", () => ({
 	logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

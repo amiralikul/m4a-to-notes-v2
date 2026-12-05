@@ -2,7 +2,7 @@ import { z } from "zod";
 import { route, type OwnerIdentity } from "@/lib/route";
 import { NotFoundError } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/errors";
-import { audioPlaybackPath } from "@/services/storage";
+import { audioPlaybackPath, isBucketReference } from "@/services/storage";
 import { logger } from "@/lib/logger";
 import {
 	transcriptionsService,
@@ -38,20 +38,25 @@ export const DELETE = route({
 
 		if (!transcription) throw new NotFoundError("Transcription not found");
 
-		if (transcription.audioKey) {
+		if (isBucketReference(transcription.audioKey)) {
 			try {
-				if (transcription.audioKey.startsWith("s3://")) {
-					const chunks = await transcriptionChunksService.findByTranscriptionId(params.transcriptionId);
-					const references = new Set([transcription.audioKey, ...chunks.map(({ blobUrl }) => blobUrl)]);
-					await Promise.all([...references].map((reference) => storageService.deleteObject(reference)));
-				} else {
-					await storageService.deleteObject(transcription.audioKey);
-				}
-			} catch (blobError) {
-				logger.warn("Failed to delete audio blob", {
+				const chunks = await transcriptionChunksService.findByTranscriptionId(
+					params.transcriptionId,
+				);
+				const references = new Set([
+					transcription.audioKey,
+					...chunks.map(({ blobUrl }) => blobUrl).filter(isBucketReference),
+				]);
+				await Promise.all(
+					[...references].map((reference) =>
+						storageService.deleteObject(reference),
+					),
+				);
+			} catch (error) {
+				logger.warn("Failed to delete stored audio", {
 					transcriptionId: params.transcriptionId,
 					audioKey: transcription.audioKey,
-					error: getErrorMessage(blobError),
+					error: getErrorMessage(error),
 				});
 			}
 		}

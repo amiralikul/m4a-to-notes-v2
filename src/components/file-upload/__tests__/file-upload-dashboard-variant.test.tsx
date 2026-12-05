@@ -35,10 +35,6 @@ vi.mock("@tanstack/react-query", () => ({
 	}),
 }));
 
-vi.mock("@vercel/blob/client", () => ({
-	upload: vi.fn(),
-}));
-
 vi.mock("@/env", () => ({
 	env: {
 		NEXT_PUBLIC_AUDIO_CHUNKER_URL: "",

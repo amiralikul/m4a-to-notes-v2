@@ -39,8 +39,8 @@ describe("GET /api/transcriptions/[transcriptionId]/detail", () => {
 			playbackPath: "/api/transcriptions/tr_1/audio",
 		},
 		{
-			audioKey: "https://legacy.public.blob.vercel-storage.com/meeting.m4a",
-			playbackPath: "https://legacy.public.blob.vercel-storage.com/meeting.m4a",
+			audioKey: "https://retired-audio.example.com/meeting.m4a",
+			playbackPath: null,
 		},
 	])(
 		"returns the playback link and display name for $audioKey",

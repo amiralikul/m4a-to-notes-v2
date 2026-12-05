@@ -11,7 +11,7 @@ Audio transcription SaaS that converts audio files to text via Whisper, with a w
 | Auth | Better Auth |
 | Payments | Paddle |
 | Database | Turso (managed SQLite) + Drizzle ORM |
-| Storage | Vercel Blob |
+| Storage | Railway Buckets |
 | Background jobs | Inngest |
 | Transcription | Groq `whisper-large-v3-turbo` / OpenAI `whisper-1` (configurable) |
 | Chat | OpenAI GPT-4o (Telegram Q&A only) |
@@ -33,7 +33,7 @@ src/
 │   ├── about|contact|features/        # Static pages
 │   ├── cookies|privacy|terms/         # Legal pages
 │   └── api/
-│       ├── upload/route.ts            # Vercel Blob client upload tokens
+│       ├── upload/route.ts            # Presigned Railway Bucket uploads
 │       ├── start-transcription/route.ts
 │       ├── transcriptions/[id]/       # Status polling + transcript download
 │       ├── me/entitlements/route.ts   # User subscription data
@@ -64,7 +64,7 @@ src/
 │   │       └── summary.schema.ts      # Summary/translation output schema
 │   ├── transcriptions.ts             # Transcription CRUD
 │   ├── users.ts                       # User entitlements
-│   ├── storage.ts                     # Vercel Blob operations
+│   ├── storage.ts                     # Railway Bucket operations
 │   ├── conversation.ts               # Telegram conversation state
 │   ├── paddle-sync.ts                # Paddle → entitlements sync
 │   ├── chat.ts                        # GPT-4o chat completions
@@ -107,7 +107,7 @@ Four tables in Turso (SQLite):
 │ status        TEXT (pending|processing|     │
 │               completed|failed)             │
 │ progress      INTEGER (0–100)               │
-│ audioKey      TEXT (Vercel Blob URL)         │
+│ audioKey      TEXT (Railway Bucket reference)│
 │ filename      TEXT                           │
 │ source        TEXT (web|telegram)            │
 │ transcriptText TEXT                          │
@@ -164,7 +164,7 @@ All services are singletons instantiated in `src/services/index.ts`:
 | `TranscriptionsService` | CRUD for transcription records, status transitions, progress tracking |
 | `TranscriptionAiService` | Whisper API calls via Groq or OpenAI (configurable via `TRANSCRIPTION_PROVIDER` env var) |
 | `TextAiService` | Transcript summary + translation |
-| `StorageService` | Upload/download/delete files in Vercel Blob |
+| `StorageService` | Authorize uploads, sign reads, and delete Railway Bucket objects |
 | `UsersService` | User entitlements — get, set (upsert), access checks with plan hierarchy |
 | `ConversationService` | Telegram conversation state with 7-day TTL, message history for LLM context |
 | `PaddleSyncService` | Webhook → fetch canonical Paddle state → map to entitlements → save |
@@ -211,15 +211,15 @@ sequenceDiagram
     participant ST as /api/start-transcription
     participant DB as Turso DB
     participant IG as Inngest
-    participant BL as Vercel Blob
+    participant BL as Railway Bucket
     participant AI as Groq/OpenAI Whisper
     participant PO as /api/transcriptions/[id]
 
     U->>FE: Drop audio file
-    FE->>UP: POST (get upload token)
-    UP-->>FE: Upload token
+    FE->>UP: POST (request a presigned upload)
+    UP-->>FE: Presigned POST and bucket reference
     FE->>BL: Direct upload (client-side)
-    BL-->>FE: Blob URL
+    BL-->>FE: Upload accepted
 
     FE->>ST: POST {blobUrl, filename}
     ST->>DB: Create transcription (status: pending)
@@ -229,12 +229,10 @@ sequenceDiagram
     Note over FE,PO: Polling every 2s
 
     IG->>DB: Mark processing
-    IG->>BL: Download audio
-    BL-->>IG: ArrayBuffer
-    IG->>AI: transcribeAudio()
+    IG->>AI: Transcribe using a signed audio URL
+    AI->>BL: Read audio
     AI-->>IG: Transcript text
     IG->>DB: Mark completed + save text
-    IG->>BL: Delete audio file
 
     FE->>PO: GET (poll)
     PO->>DB: Fetch status
@@ -242,7 +240,7 @@ sequenceDiagram
     FE->>U: Display transcript + download button
 ```
 
-### 2. Telegram Transcription
+### 2. Telegram Transcription (retired)
 
 ```mermaid
 sequenceDiagram
@@ -383,16 +381,16 @@ The core background job with 4 idempotent steps:
 │     └── Mark status → "processing"                               │
 │                                                                  │
 │  2. download-and-transcribe                                      │
-│     ├── Download audio from Vercel Blob                          │
+│     ├── Sign Railway Bucket audio URLs                          │
 │     ├── Update progress → 20%                                    │
 │     ├── Call Whisper API (Groq or OpenAI)                        │
 │     ├── Update progress → 90%                                    │
 │     └── Throw NonRetriableError if no speech detected            │
 │                                                                  │
-│  3. save-and-cleanup                                             │
+│  3. save transcript                                              │
 │     ├── Generate preview (first 150 chars)                       │
 │     ├── Mark completed + save transcript                         │
-│     └── Delete audio blob                                        │
+│     └── Keep audio available for playback                        │
 │                                                                  │
 │  4. notify-telegram (conditional)                                │
 │     ├── Only if source = "telegram" && chatId exists             │
@@ -430,7 +428,8 @@ Canceled or past_due users lose access to paid tiers.
 | `TRANSCRIPTION_PROVIDER` | AiService | No (defaults to `groq`) |
 | `GROQ_API_KEY` | AiService (if provider=groq) | When provider=groq |
 | `TELEGRAM_BOT_TOKEN` | Telegram webhook auth + API calls | For Telegram |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob | Yes |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Railway Bucket | Yes |
+| `CHUNK_MANIFEST_SECRET` | Signed audio chunk manifests | For chunked uploads |
 | `INNGEST_SIGNING_KEY` | Inngest webhook verification | Yes |
 | `INNGEST_EVENT_KEY` | Inngest event sending | Yes |
 | `PADDLE_API_KEY` | PaddleSyncService | For payments |
