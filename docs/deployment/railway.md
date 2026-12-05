@@ -47,7 +47,7 @@ To generate summaries with Nebius Token Factory, add `NEBIUS_API_KEY` to the web
 - Turso stores new audio references as stable `s3://` references in the existing fields. The app signs reads on demand for playback and transcription. Historical recordings retain their transcript and summary when their audio is unavailable.
 - Set `ALLOWED_ORIGINS` to a comma-separated list of exact HTTPS web origins, including the production origin and the generated web origin during testing. Remove the test origin when it is no longer needed.
 - Set `LOG_LEVEL` only if the default is unsuitable. Confirm the app uses Railway's injected `PORT`.
-- Give the chunker enough temporary disk for concurrent uploads and generated chunks. Check RAM as well, since it reads each output chunk into memory for bucket upload.
+- Give the chunker enough temporary disk for concurrent uploads and generated chunks. The chunker streams output files from disk to the bucket. Size RAM for concurrent FFmpeg processes and request handling.
 - Verify the existing ingress controls for the chunker. CORS alone does not stop direct requests to `POST /chunk`.
 
 ## Database migration policy
