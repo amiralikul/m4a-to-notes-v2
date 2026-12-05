@@ -24,7 +24,7 @@ export interface DashboardTranscriptionItem {
 	preview: string | null;
 	summaryStatus: DashboardTranscriptionStatus | null;
 	summaryUpdatedAt: string | null;
-	audioKey: string;
+	audioKey: string | null;
 	enableDiarization: boolean;
 	translationCount: number;
 }

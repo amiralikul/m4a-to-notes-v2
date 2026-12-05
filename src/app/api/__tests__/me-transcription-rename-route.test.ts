@@ -46,7 +46,7 @@ describe("PATCH /api/me/transcriptions/[transcriptionId]", () => {
 			id: "tr_1",
 			filename: "meeting.m4a",
 			displayName: "Team Sync",
-			audioKey: "https://legacy.public.blob.vercel-storage.com/meeting.m4a",
+			audioKey: "https://retired-audio.example.com/meeting.m4a",
 		} as never);
 
 		const response = await renameTranscription(
@@ -73,7 +73,7 @@ describe("PATCH /api/me/transcriptions/[transcriptionId]", () => {
 		expect(body.id).toBe("tr_1");
 		expect(body.filename).toBe("meeting.m4a");
 		expect(body.displayName).toBe("Team Sync");
-		expect(body.audioKey).toBe("https://legacy.public.blob.vercel-storage.com/meeting.m4a");
+		expect(body.audioKey).toBeNull();
 		expect(body.userId).toBeUndefined();
 		expect(body.ownerId).toBeUndefined();
 		expect(body.source).toBeUndefined();

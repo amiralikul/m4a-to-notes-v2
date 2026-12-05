@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getServerSession } from "@/lib/auth-server";
 import { resolveActorIdentity } from "@/lib/trial-identity";
-import { actorsService, storageService, transcriptionsService } from "@/services";
+import {
+	actorsService,
+	storageService,
+	transcriptionChunksService,
+	transcriptionsService,
+} from "@/services";
 import { DELETE as deleteTranscription } from "@/app/api/me/transcriptions/[transcriptionId]/route";
 
 vi.mock("@/lib/auth-server", () => ({
@@ -18,6 +23,9 @@ vi.mock("@/services", () => ({
 	},
 	storageService: {
 		deleteObject: vi.fn().mockResolvedValue(undefined),
+	},
+	transcriptionChunksService: {
+		findByTranscriptionId: vi.fn(),
 	},
 	transcriptionsService: {
 		findByIdForOwner: vi.fn(),
@@ -39,7 +47,7 @@ describe("DELETE /api/me/transcriptions/[transcriptionId]", () => {
 		vi.mocked(transcriptionsService.delete).mockResolvedValue(undefined);
 	});
 
-	it("allows signed-in user to delete own transcription", async () => {
+	it("deletes the signed-in owner’s recording and its private audio chunks", async () => {
 		vi.mocked(getServerSession).mockResolvedValue({
 			user: { id: "user_1", email: "user@test.com", name: "User" },
 			session: { id: "sess_1", userId: "user_1" },
@@ -48,8 +56,12 @@ describe("DELETE /api/me/transcriptions/[transcriptionId]", () => {
 			id: "tr_1",
 			userId: "user_1",
 			ownerId: "actor_1",
-			audioKey: "blob://audio-1",
+			audioKey: "s3://audio-test/transcription-chunks/audio-1.flac",
 		} as never);
+		vi.mocked(transcriptionChunksService.findByTranscriptionId).mockResolvedValue([
+			{ blobUrl: "s3://audio-test/transcription-chunks/audio-1.flac" },
+			{ blobUrl: "s3://audio-test/transcription-chunks/audio-2.flac" },
+		] as never);
 
 		const response = await deleteTranscription(new Request("http://x"), {
 			params: Promise.resolve({ transcriptionId: "tr_1" }),
@@ -58,18 +70,21 @@ describe("DELETE /api/me/transcriptions/[transcriptionId]", () => {
 		expect(response.status).toBe(204);
 		expect(resolveActorIdentity).not.toHaveBeenCalled();
 		expect(actorsService.ensureActor).not.toHaveBeenCalled();
-		expect(storageService.deleteObject).toHaveBeenCalledWith("blob://audio-1");
+		expect(vi.mocked(storageService.deleteObject).mock.calls).toEqual([
+			["s3://audio-test/transcription-chunks/audio-1.flac"],
+			["s3://audio-test/transcription-chunks/audio-2.flac"],
+		]);
 		expect(transcriptionsService.delete).toHaveBeenCalledWith("tr_1");
 	});
 
-	it("allows anonymous user to delete own transcription", async () => {
+	it("lets an anonymous owner delete a recording from retired storage", async () => {
 		vi.mocked(getServerSession).mockResolvedValue(null);
 		vi.mocked(resolveActorIdentity).mockResolvedValue({ actorId: "actor_1" });
 		vi.mocked(transcriptionsService.findByIdForOwner).mockResolvedValue({
 			id: "tr_1",
 			userId: null,
 			ownerId: "actor_1",
-			audioKey: "blob://audio-1",
+			audioKey: "https://retired-audio.example.com/meeting.m4a",
 		} as never);
 
 		const response = await deleteTranscription(new Request("http://x"), {
@@ -79,7 +94,7 @@ describe("DELETE /api/me/transcriptions/[transcriptionId]", () => {
 		expect(response.status).toBe(204);
 		expect(resolveActorIdentity).toHaveBeenCalledOnce();
 		expect(actorsService.ensureActor).toHaveBeenCalledWith("actor_1");
-		expect(storageService.deleteObject).toHaveBeenCalledWith("blob://audio-1");
+		expect(storageService.deleteObject).not.toHaveBeenCalled();
 		expect(transcriptionsService.delete).toHaveBeenCalledWith("tr_1");
 	});
 

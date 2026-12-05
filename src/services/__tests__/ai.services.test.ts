@@ -150,7 +150,7 @@ describe("TranscriptionAiService", () => {
 				logger,
 			);
 			const result = await service.transcribeAudioFromUrl(
-				"https://blob.vercel-storage.com/audio.m4a",
+				"https://audio.example.com/audio.m4a",
 			);
 
 			expect(result).toBe("Transcript from url");
@@ -169,7 +169,7 @@ describe("TranscriptionAiService", () => {
 
 			const body = requestInit.body as FormData;
 			expect(body.get("model")).toBe("whisper-large-v3");
-			expect(body.get("url")).toBe("https://blob.vercel-storage.com/audio.m4a");
+			expect(body.get("url")).toBe("https://audio.example.com/audio.m4a");
 		});
 
 		it("wraps Groq url transcription errors", async () => {
@@ -185,7 +185,7 @@ describe("TranscriptionAiService", () => {
 			);
 
 			await expect(
-				service.transcribeAudioFromUrl("https://blob.vercel-storage.com/bad.m4a"),
+				service.transcribeAudioFromUrl("https://audio.example.com/bad.m4a"),
 			).rejects.toThrow("Failed to transcribe audio: Groq API error (400)");
 		});
 
@@ -196,7 +196,7 @@ describe("TranscriptionAiService", () => {
 			);
 
 			await expect(
-				service.transcribeAudioFromUrl("https://blob.vercel-storage.com/audio.m4a"),
+				service.transcribeAudioFromUrl("https://audio.example.com/audio.m4a"),
 			).rejects.toThrow(
 				'URL-based transcription is only supported for "groq" provider',
 			);

@@ -38,11 +38,11 @@ describe("AssemblyAiService", () => {
 			const { service } = createService();
 			mockTranscripts.submit.mockResolvedValue({ id: "job-123" });
 
-			const jobId = await service.submit("https://blob.vercel/audio.m4a");
+			const jobId = await service.submit("https://audio.example.com/audio.m4a");
 
 			expect(jobId).toBe("job-123");
 			expect(mockTranscripts.submit).toHaveBeenCalledWith({
-				audio: "https://blob.vercel/audio.m4a",
+				audio: "https://audio.example.com/audio.m4a",
 				speaker_labels: true,
 				speech_models: ["universal-2"],
 			});

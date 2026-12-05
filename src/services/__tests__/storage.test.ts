@@ -47,7 +47,7 @@ describe("audio storage references", () => {
 		).resolves.toBe(false);
 	});
 
-	it("signs private reads and preserves existing Vercel references", async () => {
+	it("signs private reads and rejects retired storage references", async () => {
 		const service = new StorageService();
 		const key = "s3://audio-test/transcription-chunks/job/audio.flac";
 		const url = new URL(await service.readUrl(key));
@@ -56,9 +56,9 @@ describe("audio storage references", () => {
 		expect(audioPlaybackPath(key, "tx-1")).toBe(
 			"/api/transcriptions/tx-1/audio",
 		);
-		const legacy = "https://store.public.blob.vercel-storage.com/file.wav";
-		await expect(service.readUrl(legacy)).resolves.toBe(legacy);
-		expect(audioPlaybackPath(legacy, "tx-1")).toBe(legacy);
+		const legacy = "https://retired-audio.example.com/file.wav";
+		await expect(service.readUrl(legacy)).rejects.toThrow("Invalid Railway object reference");
+		expect(audioPlaybackPath(legacy, "tx-1")).toBeNull();
 	});
 
 	it("accepts the chunker's signed manifest and rejects tampering", () => {

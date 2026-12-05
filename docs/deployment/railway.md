@@ -25,16 +25,15 @@ Set `NEXT_PUBLIC_AUDIO_CHUNKER_URL` to the chunker's HTTPS origin, without a tra
 
 Copy the active production values from the current deployment, including the following where applicable.
 
-| Dependency                   | Variables                                                                                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Turso                        | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`                                                                                                                                 |
-| Railway bucket               | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `CHUNK_MANIFEST_SECRET`                                                             |
-| Legacy Vercel audio deletion | Existing `BLOB_READ_WRITE_TOKEN` or `M4A_TO_NOTES_READ_WRITE_TOKEN`, if available                                                                                        |
-| Inngest                      | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                                                                                                                               |
-| Auth and email               | Existing Better Auth settings and secrets, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, `AUTH_EMAIL_APP_NAME`, `TRIAL_COOKIE_SECRET` |
-| Billing                      | `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`                                                                                           |
-| AI                           | `TRANSCRIPTION_PROVIDER`, `SUMMARY_PROVIDER`, `SUMMARY_MODEL`, `OPENAI_API_KEY`, `GROQ_API_KEY`, `NEBIUS_API_KEY`, `ASSEMBLYAI_API_KEY`                                  |
-| Runtime                      | `NODE_ENV=production`, optional `LOG_LEVEL`                                                                                                                              |
+| Dependency     | Variables                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Turso          | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`                                                                                                                                 |
+| Railway bucket | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `CHUNK_MANIFEST_SECRET`                                                             |
+| Inngest        | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                                                                                                                               |
+| Auth and email | Existing Better Auth settings and secrets, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, `AUTH_EMAIL_APP_NAME`, `TRIAL_COOKIE_SECRET` |
+| Billing        | `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`                                                                                           |
+| AI             | `TRANSCRIPTION_PROVIDER`, `SUMMARY_PROVIDER`, `SUMMARY_MODEL`, `OPENAI_API_KEY`, `GROQ_API_KEY`, `NEBIUS_API_KEY`, `ASSEMBLYAI_API_KEY`                                  |
+| Runtime        | `NODE_ENV=production`, optional `LOG_LEVEL`                                                                                                                              |
 
 Retain the existing auth secret and production callback URLs. If testing auth on a generated Railway domain, use an authorized test origin and callback configuration instead of replacing the production callback.
 
@@ -45,10 +44,10 @@ To generate summaries with Nebius Token Factory, add `NEBIUS_API_KEY` to the web
 - Set the five `S3_*` variables in both services from the bucket credentials or Railway bucket references. Use the S3 API bucket name, including its suffix.
 - Set the same `CHUNK_MANIFEST_SECRET` in both services. It must be at least 32 characters. The chunker signs its manifest and the app validates it before starting transcription.
 - Configure bucket CORS for `POST`, `GET`, and `HEAD` from the production and generated test web origins. The browser submits the server's presigned POST directly to the bucket.
-- Turso stores new audio references as stable `s3://` references in the existing fields. The app signs reads on demand for playback and transcription. Existing Vercel Blob references stay in place and require the old store to serve those files.
+- Turso stores new audio references as stable `s3://` references in the existing fields. The app signs reads on demand for playback and transcription. Historical recordings retain their transcript and summary when their audio is unavailable.
 - Set `ALLOWED_ORIGINS` to a comma-separated list of exact HTTPS web origins, including the production origin and the generated web origin during testing. Remove the test origin when it is no longer needed.
 - Set `LOG_LEVEL` only if the default is unsuitable. Confirm the app uses Railway's injected `PORT`.
-- Give the chunker enough temporary disk for concurrent uploads and generated chunks. Check RAM as well, since it reads each output chunk into memory for Blob upload.
+- Give the chunker enough temporary disk for concurrent uploads and generated chunks. Check RAM as well, since it reads each output chunk into memory for bucket upload.
 - Verify the existing ingress controls for the chunker. CORS alone does not stop direct requests to `POST /chunk`.
 
 ## Database migration policy

@@ -178,7 +178,7 @@ describe("process-transcription Inngest function", () => {
 		const mockTranscription = {
 			id: "tx-6",
 			status: "pending",
-			audioKey: "https://blob.vercel/audio.m4a",
+			audioKey: "https://audio.example.com/audio.m4a",
 			filename: "test.m4a",
 			source: "web",
 			userMetadata: {},
@@ -204,7 +204,7 @@ describe("process-transcription Inngest function", () => {
 			const mockTranscription = {
 				id: "tx-diar-1",
 				status: "pending",
-				audioKey: "https://blob.vercel/meeting.m4a",
+				audioKey: "https://audio.example.com/meeting.m4a",
 				filename: "meeting.m4a",
 				source: "web",
 				enableDiarization: true,
@@ -236,7 +236,7 @@ describe("process-transcription Inngest function", () => {
 				transcriptionLength: "Speaker A said hello. Speaker B replied.".length,
 			});
 
-			expect(assemblyAiService.submit).toHaveBeenCalledWith("https://blob.vercel/meeting.m4a");
+			expect(assemblyAiService.submit).toHaveBeenCalledWith("https://audio.example.com/meeting.m4a");
 			expect(assemblyAiService.getTranscript).toHaveBeenCalledWith("aai-job-1");
 			expect(transcriptionsService.markCompleted).toHaveBeenCalledWith(
 				"tx-diar-1",
@@ -256,7 +256,7 @@ describe("process-transcription Inngest function", () => {
 			const mockTranscription = {
 				id: "tx-diar-err",
 				status: "pending",
-				audioKey: "https://blob.vercel/bad.m4a",
+				audioKey: "https://audio.example.com/bad.m4a",
 				filename: "bad.m4a",
 				source: "web",
 				enableDiarization: true,
@@ -282,7 +282,7 @@ describe("process-transcription Inngest function", () => {
 			const mockTranscription = {
 				id: "tx-no-diar",
 				status: "pending",
-				audioKey: "https://blob.vercel/audio.m4a",
+				audioKey: "https://audio.example.com/audio.m4a",
 				filename: "test.m4a",
 				source: "web",
 				enableDiarization: false,
@@ -309,7 +309,7 @@ describe("process-transcription Inngest function", () => {
 		const mockTranscription = {
 			id: "tx-chunked-1",
 			status: "pending",
-			audioKey: "https://blob.vercel/chunk-0.m4a",
+			audioKey: "https://audio.example.com/chunk-0.m4a",
 			filename: "large-file.m4a",
 			source: "web",
 			enableDiarization: false,
@@ -331,7 +331,7 @@ describe("process-transcription Inngest function", () => {
 					id: "chunk-0",
 					transcriptionId: "tx-chunked-1",
 					chunkIndex: 0,
-					blobUrl: "https://blob.vercel/chunk-0.m4a",
+					blobUrl: "https://audio.example.com/chunk-0.m4a",
 					startMs: 0,
 					endMs: 600000,
 					status: "pending",
@@ -340,7 +340,7 @@ describe("process-transcription Inngest function", () => {
 					id: "chunk-1",
 					transcriptionId: "tx-chunked-1",
 					chunkIndex: 1,
-					blobUrl: "https://blob.vercel/chunk-1.m4a",
+					blobUrl: "https://audio.example.com/chunk-1.m4a",
 					startMs: 590000,
 					endMs: 1200000,
 					status: "pending",
@@ -351,7 +351,7 @@ describe("process-transcription Inngest function", () => {
 					id: "chunk-0",
 					transcriptionId: "tx-chunked-1",
 					chunkIndex: 0,
-					blobUrl: "https://blob.vercel/chunk-0.m4a",
+					blobUrl: "https://audio.example.com/chunk-0.m4a",
 					startMs: 0,
 					endMs: 600000,
 					status: "completed",
@@ -361,7 +361,7 @@ describe("process-transcription Inngest function", () => {
 					id: "chunk-1",
 					transcriptionId: "tx-chunked-1",
 					chunkIndex: 1,
-					blobUrl: "https://blob.vercel/chunk-1.m4a",
+					blobUrl: "https://audio.example.com/chunk-1.m4a",
 					startMs: 590000,
 					endMs: 1200000,
 					status: "completed",
@@ -391,10 +391,10 @@ describe("process-transcription Inngest function", () => {
 				"Hello team this is a status update for the project".length,
 		});
 		expect(transcriptionAiService.transcribeAudioFromUrl).toHaveBeenCalledWith(
-			"https://blob.vercel/chunk-0.m4a",
+			"https://audio.example.com/chunk-0.m4a",
 		);
 		expect(transcriptionAiService.transcribeAudioFromUrl).toHaveBeenCalledWith(
-			"https://blob.vercel/chunk-1.m4a",
+			"https://audio.example.com/chunk-1.m4a",
 		);
 		expect(transcriptionChunksService.markCompleted).toHaveBeenCalledTimes(2);
 		expect(transcriptionsService.markCompleted).toHaveBeenCalledWith(
@@ -408,7 +408,7 @@ describe("process-transcription Inngest function", () => {
 		const mockTranscription = {
 			id: "tx-chunked-limit",
 			status: "pending",
-			audioKey: "https://blob.vercel/chunk-0.m4a",
+			audioKey: "https://audio.example.com/chunk-0.m4a",
 			filename: "very-large-file.m4a",
 			source: "web",
 			enableDiarization: false,
@@ -426,7 +426,7 @@ describe("process-transcription Inngest function", () => {
 			id: `chunk-${index}`,
 			transcriptionId: "tx-chunked-limit",
 			chunkIndex: index,
-			blobUrl: `https://blob.vercel/chunk-${index}.m4a`,
+			blobUrl: `https://audio.example.com/chunk-${index}.m4a`,
 			startMs: index * 1000,
 			endMs: (index + 1) * 1000,
 			status: "pending",
@@ -447,7 +447,7 @@ describe("process-transcription Inngest function", () => {
 		const mockTranscription = {
 			id: "tx-7",
 			status: "pending",
-			audioKey: "https://blob.vercel/audio-openai.m4a",
+			audioKey: "https://audio.example.com/audio-openai.m4a",
 			filename: "openai.m4a",
 			source: "web",
 			userMetadata: { userId: "user_1" },

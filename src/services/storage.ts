@@ -12,8 +12,6 @@ import {
 } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { del } from "@vercel/blob";
-import { env } from "@/env";
 import { AUDIO_LIMITS } from "@/lib/validation";
 
 type ChunkReference = {
@@ -33,10 +31,14 @@ export function uploadOwner(userId: string | null, actorId: string | null) {
 	return null;
 }
 
+export function isBucketReference(reference: string) {
+	return reference.startsWith("s3://");
+}
+
 export function audioPlaybackPath(reference: string, transcriptionId: string) {
-	return reference.startsWith("s3://")
+	return isBucketReference(reference)
 		? `/api/transcriptions/${encodeURIComponent(transcriptionId)}/audio`
-		: reference;
+		: null;
 }
 
 export class StorageService {
@@ -63,6 +65,7 @@ export class StorageService {
 	}
 
 	private key(reference: string) {
+		if (!isBucketReference(reference)) return null;
 		const prefix = `s3://${this.bucket().name}/`;
 		return reference.startsWith(prefix) ? reference.slice(prefix.length) : null;
 	}
@@ -91,7 +94,6 @@ export class StorageService {
 	}
 
 	async canUseUpload(reference: string, owner: string) {
-		if (!reference.startsWith("s3://")) return false;
 		const key = this.key(reference);
 		if (!key?.startsWith(uploadPrefix(owner))) return false;
 		const { name, client } = this.bucket();
@@ -141,7 +143,6 @@ export class StorageService {
 	}
 
 	async readUrl(reference: string) {
-		if (!reference.startsWith("s3://")) return reference;
 		const key = this.key(reference);
 		if (!key) throw new Error("Invalid Railway object reference");
 		const { client, name } = this.bucket();
@@ -153,12 +154,6 @@ export class StorageService {
 	}
 
 	async deleteObject(reference: string) {
-		if (!reference.startsWith("s3://")) {
-			await del(reference, {
-				token: env.BLOB_READ_WRITE_TOKEN || env.M4A_TO_NOTES_READ_WRITE_TOKEN,
-			});
-			return;
-		}
 		const key = this.key(reference);
 		if (!key) throw new Error("Invalid Railway object reference");
 		const { client, name } = this.bucket();

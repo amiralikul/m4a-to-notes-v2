@@ -2,6 +2,7 @@ import { z } from "zod";
 import { route, type OwnerIdentity } from "@/lib/route";
 import { NotFoundError } from "@/lib/errors";
 import { storageService, transcriptionsService } from "@/services";
+import { isBucketReference } from "@/services/storage";
 
 export const GET = route({
 	auth: "optional",
@@ -11,7 +12,9 @@ export const GET = route({
 			params.transcriptionId,
 			{ userId, actorId } as OwnerIdentity,
 		);
-		if (!transcription?.audioKey) throw new NotFoundError("Audio not found");
+		if (!transcription || !isBucketReference(transcription.audioKey)) {
+			throw new NotFoundError("Audio not found");
+		}
 
 		return new Response(null, {
 			status: 302,
