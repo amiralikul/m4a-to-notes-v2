@@ -429,6 +429,7 @@ Canceled or past_due users lose access to paid tiers.
 | `GROQ_API_KEY` | AiService (if provider=groq) | When provider=groq |
 | `TELEGRAM_BOT_TOKEN` | Telegram webhook auth + API calls | For Telegram |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Railway Bucket | Yes |
+| `NEXT_PUBLIC_AUDIO_CHUNKER_URL` | Browser URL for the audio chunker, set at build time | For large uploads |
 | `CHUNK_MANIFEST_SECRET` | Signed audio chunk manifests | For chunked uploads |
 | `INNGEST_SIGNING_KEY` | Inngest webhook verification | Yes |
 | `INNGEST_EVENT_KEY` | Inngest event sending | Yes |
