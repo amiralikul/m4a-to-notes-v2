@@ -3,18 +3,19 @@ import { z } from "zod";
 import { env } from "@/env";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
-import type { BillingInterval } from "@/lib/pricing";
+import type { PaddleOffer } from "@/lib/pricing";
 
 export const PADDLE_PROVIDER = "paddle";
 export const paddleSubscriptionId = z.string().regex(/^sub_[a-z0-9]{26}$/);
 const paddleCustomerId = z.string().regex(/^ctm_[a-z0-9]{26}$/);
 const paddleTransactionId = z.string().regex(/^txn_[a-z0-9]{26}$/);
 
-export function getPaddlePriceId(interval: BillingInterval) {
-	const priceId =
-		interval === "monthly"
-			? env.PADDLE_PRO_MONTHLY_PRICE_ID
-			: env.PADDLE_PRO_YEARLY_PRICE_ID;
+export function getPaddlePriceId(offer: PaddleOffer) {
+	const priceId = {
+		monthly: env.PADDLE_PRO_MONTHLY_PRICE_ID,
+		yearly: env.PADDLE_PRO_YEARLY_PRICE_ID,
+		"day-pass": env.PADDLE_DAY_PASS_PRICE_ID,
+	}[offer];
 	return priceId && /^pri_[a-z0-9]{26}$/.test(priceId) ? priceId : undefined;
 }
 
@@ -211,6 +212,29 @@ export const paddleSubscription = z.object({
 });
 
 export type PaddleSubscription = z.infer<typeof paddleSubscription>;
+
+export const paddleTransaction = z.object({
+	id: paddleTransactionId,
+	status: z.string(),
+	customer_id: paddleCustomerId.nullable(),
+	subscription_id: paddleSubscriptionId.nullable(),
+	items: z.array(
+		z.object({
+			price: z.object({ id: z.string(), billing_cycle: z.unknown() }),
+			quantity: z.number(),
+		}),
+	),
+});
+
+export const paddleAdjustment = z.object({
+	transaction_id: paddleTransactionId,
+	action: z.string(),
+	type: z.string(),
+	status: z.string(),
+});
+
+export type PaddleTransaction = z.infer<typeof paddleTransaction>;
+export type PaddleAdjustment = z.infer<typeof paddleAdjustment>;
 
 export function getPaddleCheckoutOwner(
 	subscription: PaddleSubscription,

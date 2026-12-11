@@ -45,6 +45,8 @@ Start with a [Paddle sandbox](https://developer.paddle.com/get-started/quickstar
 
 Set the [default payment link](https://developer.paddle.com/build/transactions/default-payment-link/) to `https://<web-host>/checkout`. Send `subscription.created`, `subscription.updated`, and `subscription.canceled` to `https://<web-host>/api/webhook/paddle` and use the notification destination's secret as `PADDLE_WEBHOOK_SECRET`.
 
+To offer the Unlimited Day Pass, apply migration `0027_add_paddle_day_passes` before deploying the app. Create a USD $1 one-time price with tax included and quantity fixed at one. Subscribe the same destination to `transaction.completed`, `adjustment.created`, and `adjustment.updated`, then set `PADDLE_DAY_PASS_PRICE_ID` to the corresponding price. The pass provides 24 hours of Unlimited access from Paddle's payment confirmation. Signed-in Free accounts use the existing three-transcriptions-per-UTC-day quota.
+
 Verify a sandbox checkout and open the customer portal from the subscription page. Schedule a cancellation and confirm access continues until Paddle sends the final canceled status. For live billing, repeat the setup with an [approved domain and live account](https://developer.paddle.com/build/go-live-checklist/), then set `PADDLE_ENVIRONMENT=production` and use the corresponding live credentials and prices. All Paddle variables are read at runtime. A payment method, checkout completion page, or client-side event alone does not grant access.
 
 ### Audio chunker runtime

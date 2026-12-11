@@ -6,26 +6,20 @@ import {
 } from "@/lib/trial-identity";
 import { getErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
-import { trialUsageService } from "@/services";
+import { actorsService, trialUsageService, usersService } from "@/services";
 
 export const GET = route({
 	auth: "optional",
 	handler: async ({ userId, actorId }) => {
-		if (userId) {
-			return Response.json(
-				{
-					limited: false,
-					remaining: null,
-					limit: null,
-				},
-				{
-					headers: { "Cache-Control": "no-store" },
-				},
-			);
-		}
-
 		try {
-			if (!actorId) {
+			if (userId && (await usersService.hasUnlimitedTranscriptions(userId))) {
+				return Response.json(
+					{ limited: false, remaining: null, limit: null },
+					{ headers: { "Cache-Control": "no-store" } },
+				);
+			}
+
+			if (!userId && !actorId) {
 				return Response.json(
 					{
 						error: "Actor identity required",
@@ -41,10 +35,12 @@ export const GET = route({
 				);
 			}
 
-			const remaining = await trialUsageService.getRemaining(
-				actorId,
-				getUtcDayKey(),
-			);
+			const quotaActorId = userId
+				? (await actorsService.findByUserId(userId))?.id
+				: actorId;
+			const remaining = quotaActorId
+				? await trialUsageService.getRemaining(quotaActorId, getUtcDayKey())
+				: TRIAL_DAILY_LIMIT;
 
 			if (remaining <= 0) {
 				return Response.json(

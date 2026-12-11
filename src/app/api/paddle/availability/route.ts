@@ -7,5 +7,6 @@ export function GET() {
 	return Response.json({
 		monthly: configured && !!getPaddlePriceId("monthly"),
 		yearly: configured && !!getPaddlePriceId("yearly"),
+		"day-pass": configured && !!getPaddlePriceId("day-pass"),
 	});
 }

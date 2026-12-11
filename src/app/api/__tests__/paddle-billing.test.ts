@@ -8,6 +8,7 @@ const customerId = "ctm_00000000000000000000000001";
 const subscriptionId = "sub_00000000000000000000000001";
 const monthlyPriceId = "pri_00000000000000000000000001";
 const yearlyPriceId = "pri_00000000000000000000000002";
+const dayPassPriceId = "pri_00000000000000000000000003";
 const transactionId = "txn_00000000000000000000000001";
 const webhookSecret = "test-webhook-secret";
 const email = "buyer@example.com";
@@ -30,6 +31,7 @@ vi.mock("@/env", () => ({
 		PADDLE_WEBHOOK_SECRET: "test-webhook-secret",
 		PADDLE_PRO_MONTHLY_PRICE_ID: "pri_00000000000000000000000001",
 		PADDLE_PRO_YEARLY_PRICE_ID: "pri_00000000000000000000000002",
+		PADDLE_DAY_PASS_PRICE_ID: "pri_00000000000000000000000003",
 	},
 }));
 vi.mock("@/services", async () => {
@@ -89,7 +91,10 @@ function webhookRequest(data: object, validSignature = true, ageSeconds = 0) {
 	});
 }
 
-async function startCheckout() {
+async function startCheckout(
+	interval = "yearly",
+	expectedPrice = yearlyPriceId,
+) {
 	const upstream = vi
 		.fn<typeof fetch>()
 		.mockResolvedValueOnce(Response.json({ data: [{ id: customerId, email }] }))
@@ -99,7 +104,7 @@ async function startCheckout() {
 	const { POST } = await import("@/app/api/paddle/checkout/route");
 	const response = await POST(
 		jsonRequest("/api/paddle/checkout", {
-			interval: "yearly",
+			interval,
 			priceId: monthlyPriceId,
 			userId: "other-user",
 		}),
@@ -114,11 +119,25 @@ async function startCheckout() {
 	);
 	const payload = JSON.parse(String(upstream.mock.calls[1]?.[1]?.body));
 	expect(payload).toMatchObject({
-		items: [{ price_id: yearlyPriceId, quantity: 1 }],
+		items: [{ price_id: expectedPrice, quantity: 1 }],
 		customer_id: customerId,
 		custom_data: { userId },
 	});
 	return payload.custom_data;
+}
+
+function dayPassPayment(occurredAt: string, priceId = dayPassPriceId) {
+	return {
+		event_type: "transaction.completed",
+		occurred_at: occurredAt,
+		data: {
+			id: transactionId,
+			status: "completed",
+			customer_id: customerId,
+			subscription_id: null,
+			items: [{ price: { id: priceId, billing_cycle: null }, quantity: 1 }],
+		},
+	};
 }
 
 describe("Paddle billing", () => {
@@ -139,11 +158,105 @@ describe("Paddle billing", () => {
 
 	afterEach(async () => {
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 		await cleanupTestDb(testDb);
 	});
 
 	it("uses the signed-in user and server-side price when starting checkout", async () => {
 		await startCheckout();
+	});
+
+	it("grants the buyer 24 hours for a completed day pass only once", async () => {
+		const paidAt = "2026-12-11T16:00:00.000Z";
+		vi.setSystemTime(new Date(paidAt));
+		await startCheckout("day-pass", dayPassPriceId);
+		const { usersService } = await import("@/services");
+		const webhook = await import("@/app/api/webhook/paddle/route");
+		expect(await usersService.hasAccess(userId, "pro")).toBe(false);
+		expect(
+			(
+				await webhook.POST(
+					webhookRequest(dayPassPayment(paidAt, monthlyPriceId)),
+				)
+			).status,
+		).toBe(200);
+		expect(await usersService.hasAccess(userId, "pro")).toBe(false);
+
+		const payment = dayPassPayment(paidAt);
+		expect((await webhook.POST(webhookRequest(payment, false))).status).toBe(
+			401,
+		);
+		expect(await usersService.hasAccess(userId, "pro")).toBe(false);
+		expect((await webhook.POST(webhookRequest(payment))).status).toBe(200);
+		expect((await webhook.POST(webhookRequest(payment))).status).toBe(200);
+		expect(await usersService.getWithDefaults(userId)).toMatchObject({
+			plan: "pro",
+			status: "active",
+			expiresAt: "2026-12-12T16:00:00.000Z",
+			meta: { dayPass: true },
+		});
+
+		vi.setSystemTime(new Date("2026-12-12T16:00:00.000Z"));
+		expect(await usersService.hasAccess(userId, "pro")).toBe(false);
+	});
+
+	it("does not grant a pass if Paddle never received an app-created checkout", async () => {
+		const webhook = await import("@/app/api/webhook/paddle/route");
+		const { usersService } = await import("@/services");
+		expect(
+			(
+				await webhook.POST(
+					webhookRequest(dayPassPayment(new Date().toISOString())),
+				)
+			).status,
+		).toBe(200);
+		expect(await usersService.hasAccess(userId, "pro")).toBe(false);
+	});
+
+	it("does not restore refunded access if the payment webhook arrives late", async () => {
+		const paidAt = new Date().toISOString();
+		await startCheckout("day-pass", dayPassPriceId);
+		const webhook = await import("@/app/api/webhook/paddle/route");
+		const { usersService } = await import("@/services");
+		expect(
+			(
+				await webhook.POST(
+					webhookRequest({
+						event_type: "adjustment.updated",
+						occurred_at: paidAt,
+						data: {
+							transaction_id: transactionId,
+							action: "refund",
+							type: "full",
+							status: "approved",
+						},
+					}),
+				)
+			).status,
+		).toBe(200);
+		expect(
+			(await webhook.POST(webhookRequest(dayPassPayment(paidAt)))).status,
+		).toBe(200);
+		expect(await usersService.hasUnlimitedTranscriptions(userId)).toBe(false);
+	});
+
+	it("keeps an active subscription when a Day Pass is fulfilled", async () => {
+		const paidAt = new Date().toISOString();
+		await startCheckout("day-pass", dayPassPriceId);
+		const customData = await startCheckout();
+		const webhook = await import("@/app/api/webhook/paddle/route");
+		const { usersService } = await import("@/services");
+		expect(
+			(await webhook.POST(webhookRequest(notification({ customData })))).status,
+		).toBe(200);
+		expect(
+			(await webhook.POST(webhookRequest(dayPassPayment(paidAt)))).status,
+		).toBe(200);
+		expect(await usersService.getWithDefaults(userId)).toMatchObject({
+			plan: "pro",
+			status: "active",
+			meta: { subscriptionId, interval: "yearly" },
+		});
 	});
 
 	it("rejects checkout for unverified email addresses", async () => {

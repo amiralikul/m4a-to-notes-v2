@@ -298,6 +298,23 @@ export const billingSubscriptions = sqliteTable(
 	],
 );
 
+export const paddleDayPasses = sqliteTable(
+	"paddle_day_passes",
+	{
+		transactionId: text("transaction_id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		customerId: text("customer_id").notNull(),
+		priceId: text("price_id").notNull(),
+		paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+		revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+	},
+	(table) => [
+		index("paddle_day_passes_user_idx").on(table.userId, table.paidAt),
+	],
+);
+
 export interface DiarizationSegment {
 	speaker: string;   // "A", "B", etc.
 	text: string;

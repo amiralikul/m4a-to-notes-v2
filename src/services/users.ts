@@ -4,6 +4,7 @@ import { userEntitlements } from "@/db/schema";
 import type { AppDatabase } from "@/db/types";
 import { getErrorMessage } from "@/lib/errors";
 import type { Logger } from "@/lib/logger";
+import { getDayPassExpiry } from "./day-passes";
 
 export class UsersService {
 	constructor(
@@ -101,23 +102,33 @@ export class UsersService {
 
 	// (#14) Return in-memory defaults without DB write
 	async getWithDefaults(userId: string): Promise<UserEntitlement> {
-		const entitlements = await this.get(userId);
-
-		if (!entitlements) {
-			return {
-				userId,
-				plan: "free",
-				status: "none",
-				expiresAt: null,
-				features: [],
-				limits: {},
-				meta: {},
-				createdAt: new Date().toISOString(),
-				updatedAt: new Date().toISOString(),
-			} as UserEntitlement;
+		const entitlements = (await this.get(userId)) ?? {
+			userId,
+			plan: "free",
+			status: "none",
+			expiresAt: null,
+			features: [],
+			limits: {},
+			meta: {},
+			createdAt: new Date().toISOString(),
+			updatedAt: new Date().toISOString(),
+		};
+		if (
+			entitlements.plan === "pro" &&
+			["active", "trialing"].includes(entitlements.status ?? "")
+		) {
+			return entitlements;
 		}
 
-		return entitlements;
+		const expiresAt = await getDayPassExpiry(this.db, userId);
+		if (!expiresAt) return entitlements;
+		return {
+			...entitlements,
+			plan: "pro",
+			status: "active",
+			expiresAt,
+			meta: { dayPass: true },
+		};
 	}
 
 	async hasAccess(userId: string, feature = "basic"): Promise<boolean> {
@@ -144,6 +155,14 @@ export class UsersService {
 			});
 			return false;
 		}
+	}
+
+	async hasUnlimitedTranscriptions(userId: string): Promise<boolean> {
+		const { plan, status } = await this.getWithDefaults(userId);
+		return (
+			plan === "pro" &&
+			["active", "trialing", "past_due"].includes(status ?? "")
+		);
 	}
 
 	async delete(userId: string): Promise<void> {

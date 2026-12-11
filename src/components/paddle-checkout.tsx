@@ -7,14 +7,25 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { hasOpenSubscription } from "@/lib/constants/plans";
-import type { BillingInterval } from "@/lib/pricing";
+import type { PaddleOffer } from "@/lib/pricing";
+
+export function usePaddleCheckoutAvailability() {
+	return useQuery({
+		queryKey: ["paddle-checkout-availability"],
+		queryFn: async ({ signal }): Promise<Record<PaddleOffer, boolean>> => {
+			const response = await fetch("/api/paddle/availability", { signal });
+			if (!response.ok) throw new Error("Unable to check billing availability");
+			return response.json();
+		},
+	});
+}
 
 export function PaddleCheckout({
 	interval,
 	className,
 	children,
 }: {
-	interval: BillingInterval;
+	interval: PaddleOffer;
 	className?: string;
 	children: React.ReactNode;
 }) {
@@ -22,14 +33,8 @@ export function PaddleCheckout({
 	const { entitlements, loading } = useEntitlements();
 	const [starting, setStarting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const availability = useQuery({
-		queryKey: ["paddle-checkout-availability"],
-		queryFn: async ({ signal }): Promise<Record<BillingInterval, boolean>> => {
-			const response = await fetch("/api/paddle/availability", { signal });
-			if (!response.ok) throw new Error("Unable to check billing availability");
-			return response.json();
-		},
-	});
+	const availability = usePaddleCheckoutAvailability();
+	const dayPassActive = entitlements?.meta?.dayPass === true;
 
 	async function startCheckout() {
 		setStarting(true);
@@ -63,6 +68,7 @@ export function PaddleCheckout({
 		);
 	}
 	if (
+		!dayPassActive &&
 		entitlements?.plan === "pro" &&
 		["active", "trialing"].includes(entitlements.status)
 	) {
@@ -72,10 +78,17 @@ export function PaddleCheckout({
 			</Button>
 		);
 	}
-	if (hasOpenSubscription(entitlements?.status)) {
+	if (!dayPassActive && hasOpenSubscription(entitlements?.status)) {
 		return (
 			<Button asChild className={className}>
 				<Link href="/subscription">Manage billing</Link>
+			</Button>
+		);
+	}
+	if (dayPassActive && interval === "day-pass") {
+		return (
+			<Button disabled className={className}>
+				Day Pass active
 			</Button>
 		);
 	}
