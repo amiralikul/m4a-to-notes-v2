@@ -9,7 +9,9 @@ const optionalString = () =>
 
 export const env = createEnv({
 	server: {
-		NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+		NODE_ENV: z
+			.enum(["development", "test", "production"])
+			.default("development"),
 		TURSO_DATABASE_URL: optionalString(),
 		TURSO_AUTH_TOKEN: optionalString(),
 		LOG_LEVEL: z.enum(["ERROR", "WARN", "INFO", "DEBUG"]).default("INFO"),
@@ -26,15 +28,16 @@ export const env = createEnv({
 		SUMMARY_MODEL: optionalString(),
 		ASSEMBLYAI_API_KEY: optionalString(),
 		TRIAL_COOKIE_SECRET: optionalString(),
-		LEMONSQUEEZY_API_KEY: optionalString(),
-		LEMONSQUEEZY_STORE_ID: optionalString(),
-		LEMONSQUEEZY_WEBHOOK_SECRET: optionalString(),
+		PADDLE_ENVIRONMENT: z.enum(["sandbox", "production"]).default("sandbox"),
+		PADDLE_API_KEY: optionalString(),
+		PADDLE_CLIENT_TOKEN: optionalString(),
+		PADDLE_WEBHOOK_SECRET: optionalString(),
+		PADDLE_PRO_MONTHLY_PRICE_ID: optionalString(),
+		PADDLE_PRO_YEARLY_PRICE_ID: optionalString(),
 	},
 	client: {
 		NEXT_PUBLIC_APP_URL: optionalString(),
 		NEXT_PUBLIC_AUDIO_CHUNKER_URL: optionalString(),
-		NEXT_PUBLIC_LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID: optionalString(),
-		NEXT_PUBLIC_LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID: optionalString(),
 	},
 	runtimeEnv: {
 		NODE_ENV: process.env.NODE_ENV,
@@ -54,14 +57,13 @@ export const env = createEnv({
 		SUMMARY_MODEL: process.env.SUMMARY_MODEL,
 		ASSEMBLYAI_API_KEY: process.env.ASSEMBLYAI_API_KEY,
 		TRIAL_COOKIE_SECRET: process.env.TRIAL_COOKIE_SECRET,
-		LEMONSQUEEZY_API_KEY: process.env.LEMONSQUEEZY_API_KEY,
-		LEMONSQUEEZY_STORE_ID: process.env.LEMONSQUEEZY_STORE_ID,
-		LEMONSQUEEZY_WEBHOOK_SECRET: process.env.LEMONSQUEEZY_WEBHOOK_SECRET,
+		PADDLE_ENVIRONMENT: process.env.PADDLE_ENVIRONMENT,
+		PADDLE_API_KEY: process.env.PADDLE_API_KEY,
+		PADDLE_CLIENT_TOKEN: process.env.PADDLE_CLIENT_TOKEN,
+		PADDLE_WEBHOOK_SECRET: process.env.PADDLE_WEBHOOK_SECRET,
+		PADDLE_PRO_MONTHLY_PRICE_ID: process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
+		PADDLE_PRO_YEARLY_PRICE_ID: process.env.PADDLE_PRO_YEARLY_PRICE_ID,
 		NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
 		NEXT_PUBLIC_AUDIO_CHUNKER_URL: process.env.NEXT_PUBLIC_AUDIO_CHUNKER_URL,
-		NEXT_PUBLIC_LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID:
-			process.env.NEXT_PUBLIC_LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID,
-		NEXT_PUBLIC_LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID:
-			process.env.NEXT_PUBLIC_LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID,
 	},
 });

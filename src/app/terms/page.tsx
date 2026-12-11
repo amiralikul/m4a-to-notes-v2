@@ -79,9 +79,11 @@ export default function TermsOfServicePage() {
 									4. Payment Terms
 								</h2>
 								<p className="text-gray-700 mb-6">
-									Payment processing is handled by Lemon Squeezy, LLC, our
-									authorized payment processor. By making a payment, you agree to
-									Lemon Squeezy's terms and conditions. All fees are
+									Paddle is the merchant of record for purchases. By making a
+									payment, you agree to the{" "}
+									<a className="underline" href="https://www.paddle.com/legal/buyer-terms">
+										Paddle Buyer Terms
+									</a>. All fees are
 									non-refundable unless otherwise stated in our refund policy.
 									Subscription fees are charged on a recurring basis until
 									cancelled.
@@ -189,7 +191,7 @@ export default function TermsOfServicePage() {
 
 								<div className="border-t border-gray-200 pt-8 mt-12">
 									<p className="text-sm text-gray-500 text-center">
-										These terms are designed to work with Lemon Squeezy payment processing
+										These terms are designed to work with Paddle payment processing
 										and comply with standard SaaS service requirements.
 									</p>
 								</div>

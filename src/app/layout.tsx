@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Instrument_Serif, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
-import { LemonSqueezyProvider } from "@/components/lemonsqueezy-provider";
 import { QueryProvider } from "@/components/query-provider";
 import { SiteHeader } from "@/components/site-header";
 import { cn } from "@/lib/utils";
@@ -52,10 +51,8 @@ export default function RootLayout({
     >
       <body className="antialiased">
         <QueryProvider>
-          <LemonSqueezyProvider>
-            <SiteHeader />
-            {children}
-          </LemonSqueezyProvider>
+          <SiteHeader />
+          {children}
         </QueryProvider>
       </body>
     </html>

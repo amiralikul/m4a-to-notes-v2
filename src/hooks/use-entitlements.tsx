@@ -6,15 +6,13 @@ import { useAuth } from "@/hooks/use-auth";
 interface Entitlements {
 	userId: string;
 	plan: "free" | "pro";
-	status: "none" | "active" | "trialing" | "past_due" | "canceled";
-	provider?: string;
+	status: "none" | "active" | "trialing" | "past_due" | "paused" | "canceled";
 	meta?: {
 		subscriptionId?: string;
-		customerId?: string;
+		provider?: string;
 		renewsAt?: string;
 		endsAt?: string;
-		variantId?: string;
-		productName?: string;
+		interval?: "monthly" | "yearly";
 	};
 	updatedAt?: string;
 }
@@ -55,7 +53,6 @@ export function useEntitlements() {
 				userId: user?.id || "",
 				plan: "free",
 				status: "none",
-				provider: "lemonsqueezy",
 				meta: {},
 				updatedAt: new Date().toISOString(),
 			});

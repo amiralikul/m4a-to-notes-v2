@@ -19,7 +19,7 @@ Connect both services to the `railway-migration` branch of `amiralikul/m4a-to-no
 
 ### Web build
 
-Set `NEXT_PUBLIC_AUDIO_CHUNKER_URL` to the chunker's HTTPS origin, without a trailing slash. Pass it and the existing `NEXT_PUBLIC_APP_URL` and enabled `NEXT_PUBLIC_LEMONSQUEEZY_PRO_*_VARIANT_ID` values into the Docker builder stage before `next build`. For production, use the canonical app URL for `NEXT_PUBLIC_APP_URL`. A change to a public build variable requires rebuilding the web image. Keep secrets in runtime service variables. [Next.js environment variables](https://nextjs.org/docs/app/guides/environment-variables)
+Set `NEXT_PUBLIC_AUDIO_CHUNKER_URL` to the chunker's HTTPS origin, without a trailing slash. Pass it and the existing `NEXT_PUBLIC_APP_URL` into the Docker builder stage before `next build`. For production, use the canonical app URL for `NEXT_PUBLIC_APP_URL`. A change to a public build variable requires rebuilding the web image. Keep secrets in runtime service variables. [Next.js environment variables](https://nextjs.org/docs/app/guides/environment-variables)
 
 ### Web runtime
 
@@ -31,13 +31,21 @@ Copy the active production values from the current deployment, including the fol
 | Railway bucket | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `CHUNK_MANIFEST_SECRET`                                                             |
 | Inngest        | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                                                                                                                               |
 | Auth and email | Existing Better Auth settings and secrets, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, `AUTH_EMAIL_APP_NAME`, `TRIAL_COOKIE_SECRET` |
-| Billing        | `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`                                                                                           |
+| Billing        | `PADDLE_ENVIRONMENT`, `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_PRO_MONTHLY_PRICE_ID`, `PADDLE_PRO_YEARLY_PRICE_ID`                      |
 | AI             | `TRANSCRIPTION_PROVIDER`, `SUMMARY_PROVIDER`, `SUMMARY_MODEL`, `OPENAI_API_KEY`, `GROQ_API_KEY`, `NEBIUS_API_KEY`, `ASSEMBLYAI_API_KEY`                                  |
 | Runtime        | `NODE_ENV=production`, optional `LOG_LEVEL`                                                                                                                              |
 
 Retain the existing auth secret and production callback URLs. If testing auth on a generated Railway domain, use an authorized test origin and callback configuration instead of replacing the production callback.
 
 To generate summaries with Nebius Token Factory, add `NEBIUS_API_KEY` to the web service's Variables tab and set `SUMMARY_PROVIDER=nebius` after deploying a build that supports it. Nebius uses `openai/gpt-oss-120b`. `SUMMARY_MODEL` configures the OpenAI text client used for translations and OpenAI summaries. [Nebius Token Factory quickstart](https://docs.tokenfactory.nebius.com/quickstart)
+
+### Paddle billing
+
+Start with a [Paddle sandbox](https://developer.paddle.com/get-started/quickstart/). Set `PADDLE_ENVIRONMENT=sandbox` (the default) and use the API key, client-side token, and catalog IDs from the same account. Configure monthly and yearly recurring USD prices ($9.90 and $90 respectively) for Unlimited. The API key needs Customers (Read and Write), Transactions (Write), and Customer portal sessions (Write).
+
+Set the [default payment link](https://developer.paddle.com/build/transactions/default-payment-link/) to `https://<web-host>/checkout`. Send `subscription.created`, `subscription.updated`, and `subscription.canceled` to `https://<web-host>/api/webhook/paddle` and use the notification destination's secret as `PADDLE_WEBHOOK_SECRET`.
+
+Verify a sandbox checkout and open the customer portal from the subscription page. Schedule a cancellation and confirm access continues until Paddle sends the final canceled status. For live billing, repeat the setup with an [approved domain and live account](https://developer.paddle.com/build/go-live-checklist/), then set `PADDLE_ENVIRONMENT=production` and use the corresponding live credentials and prices. All Paddle variables are read at runtime. A payment method, checkout completion page, or client-side event alone does not grant access.
 
 ### Audio chunker runtime
 

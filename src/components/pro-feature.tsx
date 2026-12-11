@@ -1,8 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { LemonSqueezyCheckout } from "@/components/lemonsqueezy-checkout";
-import { Button } from "@/components/ui/button";
+import { PaddleCheckout } from "@/components/paddle-checkout";
 import {
 	Card,
 	CardContent,
@@ -69,29 +68,13 @@ export function ProFeature({
 					</p>
 				</div>
 
-				<div className="flex justify-center">
-					{(() => {
-						const planConfig = PRICING_PLANS[requiredPlan.toUpperCase()];
-						const variantId = planConfig?.monthlyVariantId;
-						if (planConfig && variantId) {
-							return (
-								<LemonSqueezyCheckout
-									variantId={variantId}
-									planKey={requiredPlan}
-									className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600"
-								>
-									<Lock className="w-4 h-4 mr-2" />
-									Upgrade to {planConfig.name} - ${planConfig.monthlyPrice.toFixed(2)}/mo
-								</LemonSqueezyCheckout>
-							);
-						}
-						return (
-							<Button disabled>
-								Upgrade to {planConfig?.name ?? "Pro"}
-							</Button>
-						);
-					})()}
-				</div>
+				{requiredPlan === "pro" && (
+					<div className="flex justify-center">
+						<PaddleCheckout interval="monthly">
+							Upgrade to {PRICING_PLANS.PRO.name}
+						</PaddleCheckout>
+					</div>
+				)}
 
 				<p className="text-xs text-gray-500">
 					Cancel anytime

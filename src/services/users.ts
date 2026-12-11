@@ -173,6 +173,7 @@ export class UsersService {
 			"trialing",
 			"active",
 			"past_due",
+			"paused",
 			"canceled",
 		];
 

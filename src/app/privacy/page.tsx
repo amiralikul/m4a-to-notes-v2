@@ -64,7 +64,7 @@ export default function PrivacyPolicyPage() {
 								<p className="text-gray-700 mb-4">We may collect:</p>
 								<ul className="list-disc list-inside text-gray-700 mb-6 space-y-2">
 									<li>Name and email address when you create an account</li>
-									<li>Payment information processed through Lemon Squeezy</li>
+									<li>Payment information processed through Paddle</li>
 									<li>Communication preferences and support inquiries</li>
 								</ul>
 
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
 								<ul className="list-disc list-inside text-gray-700 mb-6 space-y-2">
 									<li>Provide and maintain our transcription services</li>
 									<li>Process your audio files and generate transcriptions</li>
-									<li>Process payments through Lemon Squeezy, our payment processor</li>
+									<li>Process payments through Paddle, our payment processor</li>
 									<li>Send you important service updates and notifications</li>
 									<li>Improve our services and develop new features</li>
 									<li>Provide customer support and respond to inquiries</li>
@@ -110,7 +110,7 @@ export default function PrivacyPolicyPage() {
 								<p className="text-gray-700 mb-4">We may share your information with:</p>
 								<ul className="list-disc list-inside text-gray-700 mb-6 space-y-2">
 									<li>
-										<strong>Lemon Squeezy, LLC:</strong> Our payment processor, for
+										<strong>Paddle:</strong> Our payment processor, for
 										handling subscriptions and payments
 									</li>
 									<li>
@@ -202,7 +202,7 @@ export default function PrivacyPolicyPage() {
 								</h2>
 								<p className="text-gray-700 mb-6">
 									Our service may contain links to third-party websites or
-									services, including Lemon Squeezy for payment processing. This
+									services, including Paddle for payment processing. This
 									Privacy Policy does not apply to such third-party services.
 									We encourage you to review their privacy policies.
 								</p>
@@ -231,7 +231,7 @@ export default function PrivacyPolicyPage() {
 								<div className="border-t border-gray-200 pt-8 mt-12">
 									<p className="text-sm text-gray-500 text-center">
 										This Privacy Policy is designed to comply with GDPR, CCPA,
-										and other privacy regulations while working with Lemon Squeezy
+										and other privacy regulations while working with Paddle
 										payment processing.
 									</p>
 								</div>

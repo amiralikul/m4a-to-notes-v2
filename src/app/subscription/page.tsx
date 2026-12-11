@@ -10,12 +10,8 @@ import {
 	XCircle,
 	Zap,
 } from "lucide-react";
-import { useState } from "react";
-import {
-	CancellationSuccess,
-	CancelSubscription,
-} from "@/components/cancel-subscription";
-import { LemonSqueezyCheckout } from "@/components/lemonsqueezy-checkout";
+import Link from "next/link";
+import { PaddleBillingPortal } from "@/components/paddle-billing-portal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +22,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { useEntitlements } from "@/hooks/use-entitlements";
+import { getScheduledCancellation, hasOpenSubscription } from "@/lib/constants/plans";
 import { PRICING_PLANS } from "@/lib/pricing";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -36,10 +33,7 @@ export default function SubscriptionPage() {
 		loading,
 		error,
 		refetch: fetchEntitlements,
-		canUpgradeTo,
 	} = useEntitlements();
-
-	const [cancellationSuccess, setCancellationSuccess] = useState<string | null>(null);
 
 	const getPlanDetails = (planKey: string | undefined) => {
 		const plan = planKey ? PRICING_PLANS[planKey.toUpperCase()] : undefined;
@@ -81,20 +75,6 @@ export default function SubscriptionPage() {
 		}
 	};
 
-	const getAvailableUpgrades = (currentPlan: string | undefined) => {
-		const plans = Object.entries(PRICING_PLANS).map(([key, plan]) => ({
-			key: key.toLowerCase(),
-			...plan,
-		}));
-
-		return plans.filter((p) => (p.monthlyVariantId || p.yearlyVariantId) && canUpgradeTo(p.key as "free" | "pro"));
-	};
-
-	const handleCancellationSuccess = async (method: string) => {
-		setCancellationSuccess(method);
-		await fetchEntitlements();
-	};
-
 	if (!isLoaded) {
 		return (
 			<div className="min-h-screen flex items-center justify-center">
@@ -133,10 +113,13 @@ export default function SubscriptionPage() {
 	}
 
 	const currentPlan = getPlanDetails(entitlements?.plan);
-	const availableUpgrades = getAvailableUpgrades(entitlements?.plan);
-	const isSubscriptionActive = ["active", "trialing"].includes(
-		entitlements?.status ?? "",
-	);
+	const canSubscribe = !hasOpenSubscription(entitlements?.status);
+	const cancellation = getScheduledCancellation(entitlements);
+	const subscriptionId = entitlements?.meta?.provider === "paddle"
+		? entitlements.meta.subscriptionId
+		: undefined;
+	const interval = entitlements?.meta?.interval;
+	const price = interval === "yearly" ? currentPlan.yearlyPrice : currentPlan.monthlyPrice;
 
 	return (
 		<div className="container mx-auto py-8 space-y-8">
@@ -147,14 +130,6 @@ export default function SubscriptionPage() {
 					Manage your plan and billing preferences
 				</p>
 			</div>
-
-			{/* Success State */}
-			{cancellationSuccess && (
-				<CancellationSuccess
-					method={cancellationSuccess}
-					onClose={() => setCancellationSuccess(null)}
-				/>
-			)}
 
 			{/* Error State */}
 			{error && (
@@ -175,7 +150,7 @@ export default function SubscriptionPage() {
 				{/* Current Plan */}
 				<div className="lg:col-span-2 space-y-6">
 					<Card className="relative overflow-hidden">
-						{entitlements?.plan !== "free" && (
+						{entitlements?.plan === "pro" && (
 							<div className="absolute top-0 right-0 bg-gradient-to-l from-blue-500 to-purple-500 text-white text-xs px-3 py-1 rounded-bl-lg">
 								PREMIUM
 							</div>
@@ -196,22 +171,22 @@ export default function SubscriptionPage() {
 											)}
 										</CardTitle>
 										<CardDescription>
-											{entitlements?.plan === "free"
-												? "You're on the free plan with basic features"
-												: `Active ${currentPlan.name} subscription`}
+											{cancellation
+												? `Scheduled to end on ${cancellation.effectiveDate.toLocaleDateString()}`
+												: undefined}
 										</CardDescription>
 									</div>
 								</div>
-								<div className="text-right">
-									<div className="text-3xl font-bold">
-										${currentPlan.monthlyPrice.toFixed(2)}
-										{currentPlan.monthlyPrice > 0 && (
-											<span className="text-sm text-gray-500 font-normal">
-												/month
+								{(interval || currentPlan.monthlyPrice === 0) && (
+									<div className="text-right text-3xl font-bold">
+										${price.toFixed(2)}
+										{price > 0 && (
+											<span className="text-sm font-normal text-muted-foreground">
+												/{interval === "yearly" ? "year" : "month"}
 											</span>
 										)}
 									</div>
-								</div>
+								)}
 							</div>
 						</CardHeader>
 
@@ -247,20 +222,12 @@ export default function SubscriptionPage() {
 											</div>
 										)}
 
-										{(entitlements.meta.renewsAt || entitlements.meta.endsAt) && (
+										{entitlements.meta.renewsAt && !cancellation && (
 											<div>
-												<span className="font-medium text-gray-500">
-													{isSubscriptionActive
-														? "Next billing date"
-														: "Expires on"}
-												</span>
+												<span className="font-medium text-gray-500">Next billing date</span>
 												<div className="flex items-center gap-1 mt-1">
 													<Calendar className="w-4 h-4 text-gray-400" />
-													<span>
-														{new Date(
-															(entitlements.meta.renewsAt || entitlements.meta.endsAt) as string,
-														).toLocaleDateString()}
-													</span>
+													<span>{new Date(entitlements.meta.renewsAt).toLocaleDateString()}</span>
 												</div>
 											</div>
 										)}
@@ -307,99 +274,34 @@ export default function SubscriptionPage() {
 
 				{/* Upgrade Options */}
 				<div className="space-y-6">
-					{availableUpgrades.length > 0 && (
+						{canSubscribe && (
 						<Card>
 							<CardHeader>
-								<CardTitle>Upgrade Your Plan</CardTitle>
-								<CardDescription>
-									Get access to more features and higher limits
-								</CardDescription>
+								<CardTitle>Upgrade to Unlimited</CardTitle>
 							</CardHeader>
-							<CardContent className="space-y-4">
-								{availableUpgrades.map((plan) => (
-									<div
-										key={plan.key}
-										className="border rounded-lg p-4 space-y-3"
-									>
-										<div className="flex items-center justify-between">
-											<div>
-												<h4 className="font-semibold flex items-center gap-2">
-													{getPlanIcon(plan.key)}
-													{plan.name}
-												</h4>
-												<p className="text-2xl font-bold text-blue-600">
-													${plan.monthlyPrice.toFixed(2)}/mo
-												</p>
-											</div>
-										</div>
-
-										<div className="space-y-1">
-											{plan.features.slice(0, 3).map((feature, i) => (
-												<div
-													key={i}
-													className="flex items-center gap-2 text-sm text-gray-600"
-												>
-													<CheckCircle className="w-3 h-3 text-green-500" />
-													<span>{feature}</span>
-												</div>
-											))}
-											{plan.features.length > 3 && (
-												<div className="text-xs text-gray-400">
-													+{plan.features.length - 3} more features
-												</div>
-											)}
-										</div>
-
-										<LemonSqueezyCheckout
-											variantId={plan.monthlyVariantId}
-											planKey={plan.key}
-											className="w-full"
-										>
-											<div className="flex items-center justify-center gap-2">
-												Upgrade to {plan.name}
-												<ArrowRight className="w-4 h-4" />
-											</div>
-										</LemonSqueezyCheckout>
-									</div>
-								))}
+							<CardContent>
+								<Button asChild className="w-full">
+									<Link href="/pricing">
+										View plans <ArrowRight className="size-4" />
+									</Link>
+								</Button>
 							</CardContent>
 						</Card>
 					)}
 
-					{/* Billing Information */}
-					<Card>
-						<CardHeader>
-							<CardTitle>Billing Information</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-4">
-							<div className="text-sm space-y-2">
-								<div className="flex justify-between">
-									<span className="text-gray-500">Billing email</span>
-									<span>{user.email}</span>
-								</div>
-							</div>
-
-							<div className="pt-4 border-t space-y-3">
-								<p className="text-xs text-gray-500 text-center">
-									Manage payment methods and invoices through the customer portal
-								</p>
-
-								{/* Cancel Subscription */}
-								<div className="pt-2 border-t">
-									<CancelSubscription
-										entitlements={entitlements}
-										onCancellationSuccess={handleCancellationSuccess}
-										variant="outline"
-										className="w-full text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
-									/>
-									<p className="text-xs text-gray-500 mt-2 text-center">
-										Cancel anytime - access continues until your billing period
-										ends
-									</p>
-								</div>
-							</div>
-						</CardContent>
-					</Card>
+					{subscriptionId && (
+						<Card>
+							<CardHeader>
+								<CardTitle>Billing</CardTitle>
+								<CardDescription>
+									View invoices, update payment details, or cancel your subscription.
+								</CardDescription>
+							</CardHeader>
+							<CardContent>
+								<PaddleBillingPortal subscriptionId={subscriptionId} />
+							</CardContent>
+						</Card>
+					)}
 
 					{/* Support */}
 					<Card>

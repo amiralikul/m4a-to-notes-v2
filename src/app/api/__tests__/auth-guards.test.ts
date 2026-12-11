@@ -34,23 +34,13 @@ const protectedRoutes = [
 	},
 	{
 		method: "POST",
-		path: "/api/validate-purchase",
-		module: () => import("../../api/validate-purchase/route"),
+		path: "/api/paddle/portal",
+		module: () => import("../../api/paddle/portal/route"),
 	},
 	{
 		method: "POST",
-		path: "/api/lemonsqueezy/portal",
-		module: () => import("../../api/lemonsqueezy/portal/route"),
-	},
-	{
-		method: "POST",
-		path: "/api/lemonsqueezy/cancel",
-		module: () => import("../../api/lemonsqueezy/cancel/route"),
-	},
-	{
-		method: "POST",
-		path: "/api/lemonsqueezy/checkout",
-		module: () => import("../../api/lemonsqueezy/checkout/route"),
+		path: "/api/paddle/checkout",
+		module: () => import("../../api/paddle/checkout/route"),
 	},
 ];
 
