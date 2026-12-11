@@ -3,7 +3,10 @@
 import { CheckCircle, Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { PaddleCheckout } from "@/components/paddle-checkout";
+import {
+	PaddleCheckout,
+	usePaddleCheckoutAvailability,
+} from "@/components/paddle-checkout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,11 +17,16 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { useEntitlements } from "@/hooks/use-entitlements";
-import { PRICING_PLANS } from "@/lib/pricing";
+import { DAY_PASS, PRICING_PLANS } from "@/lib/pricing";
 
 export function PricingSection() {
-	const { entitlements, loading, getCurrentPlan, hasActiveSubscription } =
+	const { entitlements, getCurrentPlan, hasActiveSubscription } =
 		useEntitlements();
+	const dayPassAvailable = usePaddleCheckoutAvailability().data?.["day-pass"];
+	const recurringPlanActive =
+		getCurrentPlan() === "pro" &&
+		hasActiveSubscription() &&
+		!entitlements?.meta?.dayPass;
 	const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">(
 		"monthly",
 	);
@@ -87,7 +95,13 @@ export function PricingSection() {
 					</div>
 				</div>
 
-				<div className="mx-auto grid max-w-3xl items-start gap-6 py-12 lg:grid-cols-2 lg:gap-8">
+				<div
+					className={`mx-auto grid items-start gap-6 py-12 lg:gap-8 ${
+						dayPassAvailable
+							? "max-w-5xl lg:grid-cols-3"
+							: "max-w-3xl lg:grid-cols-2"
+					}`}
+				>
 					{/* Free Plan */}
 					<Card
 						className={`relative ${getCurrentPlan() === "free" && hasActiveSubscription() ? "ring-2 ring-green-500" : ""}`}
@@ -131,12 +145,40 @@ export function PricingSection() {
 						</CardContent>
 					</Card>
 
+					{dayPassAvailable && (
+						<Card>
+							<CardHeader className="text-center">
+								<CardTitle className="text-2xl">{DAY_PASS.name}</CardTitle>
+								<div className="text-4xl font-bold">
+									${DAY_PASS.price.toFixed(2)}
+									<span className="text-lg font-normal"> once</span>
+								</div>
+								<CardDescription>
+									Unlimited access for {DAY_PASS.hours} hours. No renewal.
+								</CardDescription>
+							</CardHeader>
+							<CardContent className="space-y-4">
+								<ul className="space-y-2 text-sm">
+									{PRICING_PLANS.PRO.features.map((feature) => (
+										<li key={feature} className="flex items-center">
+											<CheckCircle className="mr-2 h-4 w-4 text-green-500" />
+											{feature}
+										</li>
+									))}
+								</ul>
+								<PaddleCheckout interval="day-pass" className="w-full">
+									Buy Day Pass
+								</PaddleCheckout>
+							</CardContent>
+						</Card>
+					)}
+
 					{/* Unlimited Plan */}
 					<Card
-						className={`relative ${getCurrentPlan() === "pro" && hasActiveSubscription() ? "ring-2 ring-green-500" : "border-primary"}`}
+						className={`relative ${recurringPlanActive ? "ring-2 ring-green-500" : "border-primary"}`}
 					>
 						<div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-							{getCurrentPlan() === "pro" && hasActiveSubscription() ? (
+							{recurringPlanActive ? (
 								<Badge className="bg-green-500 text-white">
 									<CheckCircle className="mr-1 h-3 w-3" />
 									Current Plan

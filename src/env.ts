@@ -34,6 +34,7 @@ export const env = createEnv({
 		PADDLE_WEBHOOK_SECRET: optionalString(),
 		PADDLE_PRO_MONTHLY_PRICE_ID: optionalString(),
 		PADDLE_PRO_YEARLY_PRICE_ID: optionalString(),
+		PADDLE_DAY_PASS_PRICE_ID: optionalString(),
 	},
 	client: {
 		NEXT_PUBLIC_APP_URL: optionalString(),
@@ -63,6 +64,7 @@ export const env = createEnv({
 		PADDLE_WEBHOOK_SECRET: process.env.PADDLE_WEBHOOK_SECRET,
 		PADDLE_PRO_MONTHLY_PRICE_ID: process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
 		PADDLE_PRO_YEARLY_PRICE_ID: process.env.PADDLE_PRO_YEARLY_PRICE_ID,
+		PADDLE_DAY_PASS_PRICE_ID: process.env.PADDLE_DAY_PASS_PRICE_ID,
 		NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
 		NEXT_PUBLIC_AUDIO_CHUNKER_URL: process.env.NEXT_PUBLIC_AUDIO_CHUNKER_URL,
 	},

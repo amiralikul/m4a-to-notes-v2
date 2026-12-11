@@ -8,6 +8,7 @@ import {
 	transcriptionChunksService,
 	transcriptionsService,
 	trialUsageService,
+	usersService,
 	workflowService,
 } from "@/services";
 import { GET as getTranscriptionStatus } from "../../api/transcriptions/[transcriptionId]/route";
@@ -34,6 +35,10 @@ vi.mock("@/services", () => ({
 	actorsService: {
 		ensureActor: vi.fn().mockResolvedValue(undefined),
 		getOrCreateForUser: vi.fn(),
+		findByUserId: vi.fn(),
+	},
+	usersService: {
+		hasUnlimitedTranscriptions: vi.fn(),
 	},
 	transcriptionsService: {
 		create: vi.fn().mockResolvedValue("tr-1"),
@@ -63,6 +68,13 @@ describe("Anonymous trial routes", () => {
 		vi.mocked(getServerSession).mockResolvedValue(null);
 		vi.mocked(resolveActorIdentity).mockResolvedValue({ actorId: "actor-1" });
 		vi.mocked(actorsService.ensureActor).mockResolvedValue(undefined);
+		vi.mocked(actorsService.getOrCreateForUser).mockResolvedValue(
+			"account-actor",
+		);
+		vi.mocked(actorsService.findByUserId).mockResolvedValue({
+			id: "account-actor",
+		});
+		vi.mocked(usersService.hasUnlimitedTranscriptions).mockResolvedValue(false);
 		vi.mocked(getUtcDayKey).mockReturnValue("2026-02-16");
 		vi.mocked(trialUsageService.getRemaining).mockResolvedValue(3);
 		vi.mocked(trialUsageService.consumeSlot).mockResolvedValue(true);
@@ -177,6 +189,37 @@ describe("Anonymous trial routes", () => {
 		);
 		expect(workflowService.startTranscription).toHaveBeenCalledWith("tr-1");
 	});
+
+	it.each([false, true])(
+		"enforces the signed-in quota unless access is paid: %s",
+		async (hasUnlimited) => {
+			vi.mocked(getServerSession).mockResolvedValue({
+				user: { id: "user_1" },
+			} as never);
+			vi.mocked(usersService.hasUnlimitedTranscriptions).mockResolvedValue(
+				hasUnlimited,
+			);
+			vi.mocked(trialUsageService.consumeSlot).mockResolvedValue(false);
+			const response = await startTranscription(
+				new Request("http://localhost:3000/api/start-transcription", {
+					method: "POST",
+					body: JSON.stringify({
+						blobUrl: "https://blob.test/audio.m4a",
+						filename: "audio.m4a",
+					}),
+				}),
+			);
+			expect(response.status).toBe(hasUnlimited ? 201 : 429);
+			if (hasUnlimited) {
+				expect(trialUsageService.consumeSlot).not.toHaveBeenCalled();
+			} else {
+				expect(trialUsageService.consumeSlot).toHaveBeenCalledWith(
+					"account-actor",
+					"2026-02-16",
+				);
+			}
+		},
+	);
 
 	it("rejects untrusted chunk manifests before consuming quota or starting a workflow", async () => {
 		vi.mocked(storageService.canUseChunks).mockReturnValueOnce(false);

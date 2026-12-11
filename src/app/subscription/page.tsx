@@ -22,8 +22,11 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { useEntitlements } from "@/hooks/use-entitlements";
-import { getScheduledCancellation, hasOpenSubscription } from "@/lib/constants/plans";
-import { PRICING_PLANS } from "@/lib/pricing";
+import {
+	getScheduledCancellation,
+	hasOpenSubscription,
+} from "@/lib/constants/plans";
+import { DAY_PASS, PRICING_PLANS } from "@/lib/pricing";
 import { useAuth } from "@/hooks/use-auth";
 
 export default function SubscriptionPage() {
@@ -113,7 +116,16 @@ export default function SubscriptionPage() {
 	}
 
 	const currentPlan = getPlanDetails(entitlements?.plan);
-	const canSubscribe = !hasOpenSubscription(entitlements?.status);
+	const dayPassActive = entitlements?.meta?.dayPass === true;
+	const dayPassExpiry =
+		dayPassActive && entitlements.expiresAt
+			? new Date(entitlements.expiresAt).toLocaleString(undefined, {
+					dateStyle: "medium",
+					timeStyle: "short",
+				})
+			: null;
+	const canSubscribe =
+		dayPassActive || !hasOpenSubscription(entitlements?.status);
 	const cancellation = getScheduledCancellation(entitlements);
 	const subscriptionId = entitlements?.meta?.provider === "paddle"
 		? entitlements.meta.subscriptionId
@@ -162,7 +174,9 @@ export default function SubscriptionPage() {
 									{getPlanIcon(entitlements?.plan)}
 									<div>
 										<CardTitle className="flex items-center gap-3">
-											{currentPlan.name} Plan
+											{dayPassActive
+												? DAY_PASS.name
+												: `${currentPlan.name} Plan`}
 											{entitlements?.status && (
 												<Badge className={getStatusBadge(entitlements.status)}>
 													{getStatusIcon(entitlements.status)}
@@ -171,22 +185,34 @@ export default function SubscriptionPage() {
 											)}
 										</CardTitle>
 										<CardDescription>
-											{cancellation
-												? `Scheduled to end on ${cancellation.effectiveDate.toLocaleDateString()}`
-												: undefined}
+											{dayPassExpiry
+												? `Access ends on ${dayPassExpiry}. No renewal.`
+												: cancellation
+													? `Scheduled to end on ${cancellation.effectiveDate.toLocaleDateString()}`
+													: undefined}
 										</CardDescription>
 									</div>
 								</div>
-								{(interval || currentPlan.monthlyPrice === 0) && (
+								{dayPassActive && (
 									<div className="text-right text-3xl font-bold">
-										${price.toFixed(2)}
-										{price > 0 && (
-											<span className="text-sm font-normal text-muted-foreground">
-												/{interval === "yearly" ? "year" : "month"}
-											</span>
-										)}
+										${DAY_PASS.price.toFixed(2)}
+										<span className="text-sm font-normal text-muted-foreground">
+											{" "}
+											once
+										</span>
 									</div>
 								)}
+								{!dayPassActive &&
+									(interval || currentPlan.monthlyPrice === 0) && (
+										<div className="text-right text-3xl font-bold">
+											${price.toFixed(2)}
+											{price > 0 && (
+												<span className="text-sm font-normal text-muted-foreground">
+													/{interval === "yearly" ? "year" : "month"}
+												</span>
+											)}
+										</div>
+									)}
 							</div>
 						</CardHeader>
 

@@ -820,7 +820,6 @@ export default function FileUpload({
 			};
 		},
 	);
-	const upgradeHref = isSignedIn ? "/subscription" : "/pricing";
 
 	const handleDeletePreviousTranscription = useCallback(
 		async (transcriptionId: string) => {
@@ -1097,18 +1096,12 @@ export default function FileUpload({
 										Free daily limit reached
 									</p>
 									<p className="text-sm text-amber-800">
-										Upgrade to Pro for higher limits and uninterrupted
-										transcriptions.
+										Choose an Unlimited option to keep transcribing today.
 									</p>
 								</div>
-								<div className="flex gap-3">
-									<Button asChild size="sm">
-										<Link href={upgradeHref}>Upgrade to Pro</Link>
-									</Button>
-									<Button variant="outline" size="sm" asChild>
-										<Link href="/pricing">View Plans</Link>
-									</Button>
-								</div>
+								<Button asChild size="sm">
+									<Link href="/pricing">View plans</Link>
+								</Button>
 							</CardContent>
 						</Card>
 					)}
@@ -1284,25 +1277,12 @@ export default function FileUpload({
 											Free daily limit reached
 										</p>
 										<p className="text-sm text-amber-800">
-											Upgrade your account to Pro for
-											higher limits and uninterrupted
-											transcriptions.
+											Choose an Unlimited option to keep transcribing today.
 										</p>
 									</div>
-									<div className="flex gap-3">
-										<Button asChild>
-											<Link
-												href={upgradeHref}
-											>
-												Upgrade to Pro
-											</Link>
-										</Button>
-										<Button variant="outline" asChild>
-											<Link href="/pricing">
-												View Plans
-											</Link>
-										</Button>
-									</div>
+									<Button asChild>
+										<Link href="/pricing">View plans</Link>
+									</Button>
 								</div>
 							</CardContent>
 						</Card>

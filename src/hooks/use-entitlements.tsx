@@ -7,7 +7,9 @@ interface Entitlements {
 	userId: string;
 	plan: "free" | "pro";
 	status: "none" | "active" | "trialing" | "past_due" | "paused" | "canceled";
+	expiresAt?: string | null;
 	meta?: {
+		dayPass?: boolean;
 		subscriptionId?: string;
 		provider?: string;
 		renewsAt?: string;
@@ -64,6 +66,14 @@ export function useEntitlements() {
 	useEffect(() => {
 		fetchEntitlements();
 	}, [isLoaded, user?.id, fetchEntitlements]);
+
+	useEffect(() => {
+		if (!entitlements?.meta?.dayPass || !entitlements.expiresAt) return;
+		const remaining = Date.parse(entitlements.expiresAt) - Date.now();
+		if (remaining <= 0) return;
+		const timer = setTimeout(fetchEntitlements, remaining);
+		return () => clearTimeout(timer);
+	}, [entitlements, fetchEntitlements]);
 
 	// Helper functions
 	const hasActiveSubscription = () => {

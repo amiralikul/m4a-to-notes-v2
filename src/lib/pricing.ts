@@ -1,4 +1,12 @@
 export type BillingInterval = "monthly" | "yearly";
+export const PADDLE_OFFERS = ["monthly", "yearly", "day-pass"] as const;
+export type PaddleOffer = (typeof PADDLE_OFFERS)[number];
+
+export const DAY_PASS = {
+	name: "Unlimited Day Pass",
+	price: 1,
+	hours: 24,
+} as const;
 
 interface PricingPlan {
 	name: string;

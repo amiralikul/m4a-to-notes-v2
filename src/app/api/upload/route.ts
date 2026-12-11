@@ -5,7 +5,12 @@ import { AUDIO_LIMITS } from "@/lib/validation";
 import { getUtcDayKey, TRIAL_DAILY_LIMIT } from "@/lib/trial-identity";
 import { getErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
-import { storageService, trialUsageService } from "@/services";
+import {
+	actorsService,
+	storageService,
+	trialUsageService,
+	usersService,
+} from "@/services";
 import { uploadOwner } from "@/services/storage";
 
 export const POST = route({
@@ -25,9 +30,15 @@ export const POST = route({
 				{ status: 401 },
 			);
 		try {
-			if (!userId && actorId) {
+			const limited =
+				!userId || !(await usersService.hasUnlimitedTranscriptions(userId));
+			const quotaActorId =
+				limited && userId
+					? (await actorsService.findByUserId(userId))?.id
+					: actorId;
+			if (limited && quotaActorId) {
 				const remaining = await trialUsageService.getRemaining(
-					actorId,
+					quotaActorId,
 					getUtcDayKey(),
 				);
 				if (remaining <= 0) {

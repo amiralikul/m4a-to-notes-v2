@@ -12,6 +12,7 @@ import {
 	transcriptionChunksService,
 	transcriptionsService,
 	trialUsageService,
+	usersService,
 	workflowService,
 } from "@/services";
 import { uploadOwner } from "@/services/storage";
@@ -101,11 +102,12 @@ export const POST = route({
 			return Response.json({ error: "Invalid or incomplete upload" }, { status: 400 });
 		}
 
-		let resolvedActorId: string | null = actorId;
-
-		if (userId) {
-			resolvedActorId = await actorsService.getOrCreateForUser(userId);
-		} else if (resolvedActorId) {
+		const resolvedActorId = userId
+			? await actorsService.getOrCreateForUser(userId)
+			: actorId;
+		const limited =
+			!userId || !(await usersService.hasUnlimitedTranscriptions(userId));
+		if (limited && resolvedActorId) {
 			const consumed = await trialUsageService.consumeSlot(
 				resolvedActorId,
 				getUtcDayKey(),
