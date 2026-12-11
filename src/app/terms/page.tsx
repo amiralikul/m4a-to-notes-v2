@@ -81,12 +81,20 @@ export default function TermsOfServicePage() {
 								<p className="text-gray-700 mb-6">
 									Paddle is the merchant of record for purchases. By making a
 									payment, you agree to the{" "}
-									<a className="underline" href="https://www.paddle.com/legal/buyer-terms">
+									<a
+										className="underline"
+										href="https://www.paddle.com/legal/buyer-terms"
+									>
 										Paddle Buyer Terms
-									</a>. All fees are
-									non-refundable unless otherwise stated in our refund policy.
-									Subscription fees are charged on a recurring basis until
-									cancelled.
+									</a>
+									. For refund eligibility and requests, see the{" "}
+									<a
+										className="underline"
+										href="https://www.paddle.com/legal/refund-policy"
+									>
+										Paddle Refund Policy
+									</a>
+									. Subscription fees recur until canceled.
 								</p>
 
 								<h2 className="text-2xl font-bold text-gray-900 mb-4">
