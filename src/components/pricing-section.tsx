@@ -3,7 +3,7 @@
 import { CheckCircle, Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { LemonSqueezyCheckout } from "@/components/lemonsqueezy-checkout";
+import { PaddleCheckout } from "@/components/paddle-checkout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,16 +19,18 @@ import { PRICING_PLANS } from "@/lib/pricing";
 export function PricingSection() {
 	const { entitlements, loading, getCurrentPlan, hasActiveSubscription } =
 		useEntitlements();
-	const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
+	const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">(
+		"monthly",
+	);
 
 	const getPrice = (plan: (typeof PRICING_PLANS)[string]) =>
 		billingInterval === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
 
-	const getVariantId = (plan: (typeof PRICING_PLANS)[string]) =>
-		billingInterval === "yearly" ? plan.yearlyVariantId : plan.monthlyVariantId;
-
 	return (
-		<section id="pricing" className="w-full py-16 md:py-24 lg:py-32 bg-stone-50">
+		<section
+			id="pricing"
+			className="w-full py-16 md:py-24 lg:py-32 bg-stone-50"
+		>
 			<div className="container px-4 md:px-6">
 				<div className="flex flex-col items-center justify-center space-y-4 text-center">
 					<div className="space-y-3">
@@ -48,6 +50,7 @@ export function PricingSection() {
 					<div className="flex items-center gap-2 bg-background rounded-lg p-1 border">
 						<button
 							type="button"
+							aria-pressed={billingInterval === "monthly"}
 							onClick={() => setBillingInterval("monthly")}
 							className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
 								billingInterval === "monthly"
@@ -59,6 +62,7 @@ export function PricingSection() {
 						</button>
 						<button
 							type="button"
+							aria-pressed={billingInterval === "yearly"}
 							onClick={() => setBillingInterval("yearly")}
 							className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
 								billingInterval === "yearly"
@@ -69,7 +73,14 @@ export function PricingSection() {
 							Yearly
 							{PRICING_PLANS.PRO.yearlyPrice > 0 && (
 								<span className="ml-1 text-xs">
-									(Save {Math.round((1 - PRICING_PLANS.PRO.yearlyPrice / (PRICING_PLANS.PRO.monthlyPrice * 12)) * 100)}%)
+									(Save{" "}
+									{Math.round(
+										(1 -
+											PRICING_PLANS.PRO.yearlyPrice /
+												(PRICING_PLANS.PRO.monthlyPrice * 12)) *
+											100,
+									)}
+									%)
 								</span>
 							)}
 						</button>
@@ -147,11 +158,13 @@ export function PricingSection() {
 									/{billingInterval === "yearly" ? "year" : "month"}
 								</span>
 							</div>
-							{billingInterval === "yearly" && PRICING_PLANS.PRO.yearlyPrice > 0 && (
-								<CardDescription>
-									${(PRICING_PLANS.PRO.yearlyPrice / 12).toFixed(2)}/mo billed annually
-								</CardDescription>
-							)}
+							{billingInterval === "yearly" &&
+								PRICING_PLANS.PRO.yearlyPrice > 0 && (
+									<CardDescription>
+										${(PRICING_PLANS.PRO.yearlyPrice / 12).toFixed(2)}/mo billed
+										annually
+									</CardDescription>
+								)}
 							{billingInterval === "monthly" && (
 								<CardDescription>
 									For professionals and small teams
@@ -167,13 +180,9 @@ export function PricingSection() {
 									</li>
 								))}
 							</ul>
-							<LemonSqueezyCheckout
-								variantId={getVariantId(PRICING_PLANS.PRO)}
-								planKey="pro"
-								className="w-full"
-							>
+							<PaddleCheckout interval={billingInterval} className="w-full">
 								Start {PRICING_PLANS.PRO.name} Plan
-							</LemonSqueezyCheckout>
+							</PaddleCheckout>
 						</CardContent>
 					</Card>
 				</div>

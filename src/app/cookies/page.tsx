@@ -118,7 +118,7 @@ export default function CookiePolicyPage() {
 									Payment Processing Cookies
 								</h3>
 								<p className="text-gray-700 mb-6">
-									We use Lemon Squeezy, LLC for payment processing, which may set its own
+									We use Paddle for payment processing, which may set its own
 									cookies to facilitate secure transactions and prevent fraud.
 									These cookies are essential for payment functionality.
 								</p>
@@ -132,7 +132,7 @@ export default function CookiePolicyPage() {
 								</p>
 								<ul className="list-disc list-inside text-gray-700 mb-6 space-y-2">
 									<li>
-										<strong>Lemon Squeezy, LLC:</strong> Payment processing and
+										<strong>Paddle:</strong> Payment processing and
 										subscription management
 									</li>
 									<li>
@@ -210,7 +210,7 @@ export default function CookiePolicyPage() {
 								<div className="border-t border-gray-200 pt-8 mt-12">
 									<p className="text-sm text-gray-500 text-center">
 										This Cookie Policy complements our Privacy Policy and
-										Terms of Service, working together with Lemon Squeezy payment
+										Terms of Service, working together with Paddle payment
 										processing and our built-in authentication system.
 									</p>
 								</div>

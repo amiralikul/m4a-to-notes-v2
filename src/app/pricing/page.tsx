@@ -1,12 +1,6 @@
 "use client";
 
-import {
-	ArrowRight,
-	Building,
-	CheckCircle,
-	Users,
-	Zap,
-} from "lucide-react";
+import { ArrowRight, Building, CheckCircle, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { PricingSection } from "@/components/pricing-section";
 import { Button } from "@/components/ui/button";
@@ -43,14 +37,9 @@ const USE_CASES = [
 
 const FAQS = [
 	{
-		question: "What happens if I exceed my plan limits?",
+		question: "Where do I manage billing?",
 		answer:
-			"When you approach your limits, we'll notify you with options to upgrade or purchase additional credits. Your service won't be interrupted, but additional usage will be billed at standard rates.",
-	},
-	{
-		question: "Can I change plans at any time?",
-		answer:
-			"Yes! You can upgrade or downgrade your plan at any time. Changes are prorated, and you'll only pay for the difference. Downgrades take effect at your next billing cycle.",
+			"Open your subscription page to manage billing in Paddle. You can view invoices, update your payment method, or cancel from the portal.",
 	},
 	{
 		question: "Is my data secure?",
@@ -58,9 +47,9 @@ const FAQS = [
 			"Absolutely. All files are encrypted in transit and at rest. We automatically delete files after 24 hours, and we never use your data for training or any other purposes. Your privacy is our priority.",
 	},
 	{
-		question: "Do you offer refunds?",
+		question: "Can I cancel my subscription?",
 		answer:
-			"You can cancel your subscription at any time. Your access will continue until the end of your current billing period. No questions asked.",
+			"You can cancel your subscription at any time. You keep access until the end of your current billing period.",
 	},
 ];
 
@@ -103,8 +92,8 @@ export default function PricingPage() {
 						</h1>
 
 						<p className="max-w-2xl text-lg md:text-xl text-stone-500 leading-relaxed">
-							Transparent pricing with no hidden fees. Start free
-							and upgrade as you grow.
+							Transparent pricing with no hidden fees. Start free and upgrade as
+							you grow.
 						</p>
 
 						<div className="flex flex-wrap justify-center items-center gap-6 pt-4 text-sm text-stone-400">
@@ -160,9 +149,7 @@ export default function PricingPage() {
 								<h3 className="text-lg font-semibold text-stone-900 mb-2">
 									Unlimited
 								</h3>
-								<p className="text-sm text-stone-500">
-									{proMonthlyPriceLabel}
-								</p>
+								<p className="text-sm text-stone-500">{proMonthlyPriceLabel}</p>
 							</div>
 						</div>
 
@@ -189,9 +176,7 @@ export default function PricingPage() {
 									key={feature}
 									className="grid grid-cols-1 md:grid-cols-3 gap-4 py-4 border-b border-stone-200"
 								>
-									<div className="font-medium text-stone-900">
-										{feature}
-									</div>
+									<div className="font-medium text-stone-900">{feature}</div>
 									<div className="text-center text-stone-500">
 										{typeof free === "boolean" ? (
 											<CheckCircle className="h-4 w-4 text-emerald-500 mx-auto" />
@@ -226,35 +211,28 @@ export default function PricingPage() {
 					</div>
 
 					<div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-3">
-						{USE_CASES.map(
-							({ icon: Icon, title, desc, features }) => (
-								<div
-									key={title}
-									className="p-8 rounded-2xl bg-white border border-stone-200/60 shadow-sm"
-								>
-									<div className="w-12 h-12 rounded-xl bg-stone-900 flex items-center justify-center mb-6">
-										<Icon className="h-5 w-5 text-amber-400" />
-									</div>
-									<h3 className="text-xl font-semibold text-stone-900 mb-3">
-										{title}
-									</h3>
-									<p className="text-stone-500 leading-relaxed mb-4">
-										{desc}
-									</p>
-									<div className="space-y-2 text-sm">
-										{features.map((f) => (
-											<div
-												key={f}
-												className="flex items-center text-stone-600"
-											>
-												<CheckCircle className="mr-2 h-4 w-4 text-emerald-500" />
-												{f}
-											</div>
-										))}
-									</div>
+						{USE_CASES.map(({ icon: Icon, title, desc, features }) => (
+							<div
+								key={title}
+								className="p-8 rounded-2xl bg-white border border-stone-200/60 shadow-sm"
+							>
+								<div className="w-12 h-12 rounded-xl bg-stone-900 flex items-center justify-center mb-6">
+									<Icon className="h-5 w-5 text-amber-400" />
 								</div>
-							),
-						)}
+								<h3 className="text-xl font-semibold text-stone-900 mb-3">
+									{title}
+								</h3>
+								<p className="text-stone-500 leading-relaxed mb-4">{desc}</p>
+								<div className="space-y-2 text-sm">
+									{features.map((f) => (
+										<div key={f} className="flex items-center text-stone-600">
+											<CheckCircle className="mr-2 h-4 w-4 text-emerald-500" />
+											{f}
+										</div>
+									))}
+								</div>
+							</div>
+						))}
 					</div>
 				</div>
 			</section>
@@ -280,9 +258,7 @@ export default function PricingPage() {
 								<h3 className="text-lg font-semibold text-stone-900 mb-2">
 									{question}
 								</h3>
-								<p className="text-stone-500 leading-relaxed">
-									{answer}
-								</p>
+								<p className="text-stone-500 leading-relaxed">{answer}</p>
 							</div>
 						))}
 					</div>
@@ -298,8 +274,8 @@ export default function PricingPage() {
 							Ready to get started?
 						</h2>
 						<p className="text-lg text-stone-400 leading-relaxed">
-							Start with our free plan and experience the power of
-							AI-driven transcription today.
+							Start with our free plan and experience the power of AI-driven
+							transcription today.
 						</p>
 						<div className="flex flex-col sm:flex-row gap-4 pt-4">
 							<Button

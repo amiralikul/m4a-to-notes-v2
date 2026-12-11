@@ -14,7 +14,6 @@ import {
 	TranscriptionAiService,
 } from "./ai";
 import { TranslationsService } from "./translations";
-import { BillingSubscriptionsService } from "./billing-subscriptions";
 import { TranscriptionChunksService } from "./transcription-chunks";
 import { env } from "@/env";
 
@@ -58,9 +57,5 @@ export const actorsService = new ActorsService(db, logger);
 export const translationsService = new TranslationsService(db, logger);
 export const assemblyAiService = new AssemblyAiService(
 	{ apiKey: env.ASSEMBLYAI_API_KEY || "" },
-	logger,
-);
-export const billingSubscriptionsService = new BillingSubscriptionsService(
-	db,
 	logger,
 );

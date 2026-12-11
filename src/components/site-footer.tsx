@@ -101,7 +101,10 @@ export const SiteFooter = () => {
 					<p className="text-sm text-stone-600">
 						&copy; {new Date().getFullYear()} WavesToText
 					</p>
-					<nav className="flex gap-6" aria-label="Legal links">
+					<nav
+						className="flex flex-wrap gap-x-6 gap-y-2"
+						aria-label="Legal links"
+					>
 						<Link
 							href="/terms"
 							className="text-sm text-stone-600 hover:text-stone-400 transition-colors"
@@ -114,6 +117,12 @@ export const SiteFooter = () => {
 						>
 							Privacy
 						</Link>
+						<a
+							href="https://www.paddle.com/legal/refund-policy"
+							className="text-sm text-stone-600 hover:text-stone-400 transition-colors"
+						>
+							Refund Policy
+						</a>
 					</nav>
 				</div>
 			</div>

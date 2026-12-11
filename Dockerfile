@@ -11,8 +11,6 @@ RUN npm ci
 FROM base AS builder
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_AUDIO_CHUNKER_URL
-ARG NEXT_PUBLIC_LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID
-ARG NEXT_PUBLIC_LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Next.js imports DB-backed routes when collecting page data.
