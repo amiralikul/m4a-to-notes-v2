@@ -117,12 +117,12 @@ export const SiteFooter = () => {
 						>
 							Privacy
 						</Link>
-						<a
-							href="https://www.paddle.com/legal/refund-policy"
+						<Link
+							href="/refunds"
 							className="text-sm text-stone-600 hover:text-stone-400 transition-colors"
 						>
 							Refund Policy
-						</a>
+						</Link>
 					</nav>
 				</div>
 			</div>
